@@ -204,8 +204,8 @@
 
     <header class="hero">
       <h1>Build a Coding Agent</h1>
-      <p>Build a coding agent step by step. Each step gives you the structure and comments
-      marking what to write; fill in the logic, and reveal the finished code if you get stuck.</p>
+      <p>Build a coding agent step by step. Each step says what to build in plain terms;
+      expand the detail if you get stuck, or copy the complete files from <code>solution/</code>.</p>
     </header>
 
     <div class="idea">
@@ -312,414 +312,6 @@ npm install
 node model.mjs        # → model says: "connection ok"
 </script>
 
-<script type="text/plain" data-snippet="s1">
-import { callModel } from './model.mjs'
-
-const messages = [
-  { role: 'system', content: 'You are a terse assistant.' },
-  { role: 'user', content: 'In one sentence: what is a coding agent?' },
-]
-
-const reply = await callModel(messages, [])   // no tools yet
-console.log(reply.text)
-</script>
-
-<script type="text/plain" data-snippet="s1run">
-node agent.mjs
-</script>
-
-<script type="text/plain" data-snippet="s2">
-import { callModel } from './model.mjs'
-import { createInterface } from 'node:readline/promises'
-
-const rl = createInterface({ input: process.stdin, output: process.stdout })
-const messages = [
-  { role: 'system', content: 'You are a helpful coding assistant.' },
-]
-
-while (true) {
-  const input = await rl.question('\nyou › ')
-  if (input === 'exit') break
-
-  messages.push({ role: 'user', content: input })
-  const reply = await callModel(messages, [])
-  messages.push({ role: 'assistant', content: reply.text })
-
-  console.log(`\nagent › ${reply.text}`)
-}
-rl.close()
-</script>
-
-<script type="text/plain" data-snippet="s3a">
-import { readFile } from 'node:fs/promises'
-
-export const tools = [
-  {
-    name: 'read_file',
-    description: 'Read a UTF-8 text file and return its contents.',
-    parameters: {
-      type: 'object',
-      properties: { path: { type: 'string', description: 'File path to read' } },
-      required: ['path'],
-    },
-    run: async ({ path }) => await readFile(path, 'utf8'),
-  },
-]
-
-export const byName = Object.fromEntries(tools.map(t => [t.name, t]))
-</script>
-
-<script type="text/plain" data-snippet="s3b">
-import { tools, byName } from './tools.mjs'
-
-async function runTurn(messages) {
-  while (true) {
-    const reply = await callModel(messages, tools)
-    messages.push({ role: 'assistant', content: reply.text, tool_calls: reply.toolCalls })
-
-    if (reply.toolCalls.length === 0) {
-      return reply.text                       // model is done, talk to the human
-    }
-
-    for (const call of reply.toolCalls) {
-      const tool = byName[call.name]
-      let result
-      try {
-        result = await tool.run(call.arguments)
-      } catch (err) {
-        result = `ERROR: ${err.message}`      // feed errors back, don't crash
-      }
-      console.log(`  ⚙ ${call.name}(${JSON.stringify(call.arguments)})`)
-      messages.push({ role: 'tool', tool_call_id: call.id, content: String(result) })
-    }
-  }
-}
-
-// In your REPL, call runTurn(messages) instead of the bare callModel:
-//   const answer = await runTurn(messages)
-//   console.log(`\nagent › ${answer}`)
-</script>
-
-<script type="text/plain" data-snippet="s3full">
-// ── Your COMPLETE agent.mjs after this step ──
-// (this replaces everything from Station 2 — the REPL now calls runTurn,
-//  which does the model call + the assistant push for you)
-import { callModel } from './model.mjs'
-import { createInterface } from 'node:readline/promises'
-import { tools, byName } from './tools.mjs'
-
-const rl = createInterface({ input: process.stdin, output: process.stdout })
-const messages = [
-  { role: 'system', content: 'You are a helpful coding agent. Use tools to complete tasks.' },
-]
-
-async function runTurn(messages) {
-  while (true) {
-    const reply = await callModel(messages, tools)
-    messages.push({ role: 'assistant', content: reply.text, tool_calls: reply.toolCalls })
-
-    if (reply.toolCalls.length === 0) return reply.text
-
-    for (const call of reply.toolCalls) {
-      const tool = byName[call.name]
-      let result
-      try {
-        result = await tool.run(call.arguments)
-      } catch (err) {
-        result = `ERROR: ${err.message}`
-      }
-      console.log(`  ⚙ ${call.name}(${JSON.stringify(call.arguments)})`)
-      messages.push({ role: 'tool', tool_call_id: call.id, content: String(result) })
-    }
-  }
-}
-
-while (true) {
-  const input = await rl.question('\nyou › ')
-  if (input === 'exit') break
-  messages.push({ role: 'user', content: input })
-  const answer = await runTurn(messages)
-  console.log(`\nagent › ${answer}`)
-}
-rl.close()
-</script>
-
-<script type="text/plain" data-snippet="s4imp">
-// widen the import at the TOP of tools.mjs:
-import { readFile, writeFile, readdir } from 'node:fs/promises'
-</script>
-
-<script type="text/plain" data-snippet="s4">
-{
-  name: 'list_files',
-  description: 'List files and folders in a directory (default: current dir).',
-  parameters: {
-    type: 'object',
-    properties: { dir: { type: 'string', description: 'Directory path' } },
-  },
-  run: async ({ dir = '.' }) => {
-    const entries = await readdir(dir, { withFileTypes: true })
-    return entries.map(e => (e.isDirectory() ? `${e.name}/` : e.name)).join('\n')
-  },
-},
-{
-  name: 'write_file',
-  description: 'Write (or overwrite) a text file with the given content.',
-  parameters: {
-    type: 'object',
-    properties: {
-      path: { type: 'string' },
-      content: { type: 'string' },
-    },
-    required: ['path', 'content'],
-  },
-  run: async ({ path, content }) => {
-    await writeFile(path, content, 'utf8')
-    return `Wrote ${content.length} chars to ${path}`
-  },
-},
-</script>
-
-<script type="text/plain" data-snippet="s5">
-// add inside the `tools` array:
-{
-  name: 'edit_file',
-  description:
-    'Replace an exact string in a file with a new string. ' +
-    'The old string must appear EXACTLY ONCE. Prefer this over write_file for edits.',
-  parameters: {
-    type: 'object',
-    properties: {
-      path: { type: 'string' },
-      old: { type: 'string', description: 'Exact text to find (must be unique)' },
-      new: { type: 'string', description: 'Text to replace it with' },
-    },
-    required: ['path', 'old', 'new'],
-  },
-  run: async ({ path, old, new: replacement }) => {
-    const before = await readFile(path, 'utf8')
-    const count = before.split(old).length - 1
-    if (count === 0) throw new Error(`"${old}" not found in ${path}`)
-    if (count > 1) throw new Error(`"${old}" appears ${count}× in ${path} — make it unique`)
-    await writeFile(path, before.replace(old, replacement), 'utf8')
-    return `Edited ${path}`
-  },
-},
-</script>
-
-<script type="text/plain" data-snippet="s6top">
-// TOP of tools.mjs — imports + a helper that pauses for a human:
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
-import { createInterface } from 'node:readline/promises'
-const exec = promisify(execFile)
-
-async function confirm(question) {
-  const rl = createInterface({ input: process.stdin, output: process.stdout })
-  const answer = await rl.question(question)
-  rl.close()
-  return answer.trim().toLowerCase() === 'y'
-}
-</script>
-
-<script type="text/plain" data-snippet="s6">
-{
-  name: 'run_bash',
-  description: 'Run a shell command in the current directory and return stdout+stderr.',
-  parameters: {
-    type: 'object',
-    properties: { command: { type: 'string' } },
-    required: ['command'],
-  },
-  run: async ({ command }) => {
-    if (!(await confirm(`\n  ⚠  run: ${command}\n  allow? [y/N] `))) {
-      return 'DENIED by user.'                // fed back to the model — it adapts
-    }
-    try {
-      const { stdout, stderr } = await exec('bash', ['-c', command], { timeout: 30_000 })
-      return (stdout + stderr).slice(0, 4000) || '(no output)'
-    } catch (err) {
-      return `exit ${err.code}: ${(err.stdout || '') + (err.stderr || err.message)}`.slice(0, 4000)
-    }
-  },
-},
-</script>
-
-<script type="text/plain" data-snippet="s7">
-import { readFile } from 'node:fs/promises'
-
-// replace the hard-coded system string with the file — now you can edit the
-// agent's brain without touching JS:
-const systemPrompt = await readFile(new URL('../system-prompt.md', import.meta.url), 'utf8')
-
-const messages = [{ role: 'system', content: systemPrompt }]
-</script>
-
-<script type="text/plain" data-snippet="s8a">
-// A. Safety rail — cap the inner loop so a stuck agent can't run forever.
-// Change runTurn's `while (true)` to a counted loop; RETURN the message
-// (don't console.log it) so the REPL prints it like any other answer:
-async function runTurn(messages) {
-  for (let step = 0; step < 25; step++) {
-    // ...the existing loop body (callModel, push, tool calls)...
-  }
-  return '⚠ hit step limit'
-}
-</script>
-
-<script type="text/plain" data-snippet="s8b">
-// C. Readable tool output — dim it, truncate long args:
-const dim = s => `\x1b[2m${s}\x1b[0m`
-console.log(dim(`  ⚙ ${call.name} ${JSON.stringify(call.arguments).slice(0, 80)}`))
-</script>
-
-<script type="text/plain" data-snippet="s8c">
-// D. A grep tool — find code without reading every file:
-{
-  name: 'grep',
-  description: 'Search files recursively for a regex. Returns matching file:line.',
-  parameters: {
-    type: 'object',
-    properties: { pattern: { type: 'string' }, dir: { type: 'string' } },
-    required: ['pattern'],
-  },
-  run: async ({ pattern, dir = '.' }) => {
-    const { execFile } = await import('node:child_process')
-    const { promisify } = await import('node:util')
-    try {
-      const { stdout } = await promisify(execFile)('grep', ['-rn', pattern, dir])
-      return stdout.slice(0, 3000) || '(no matches)'
-    } catch { return '(no matches)' }
-  },
-},
-</script>
-
-<script type="text/plain" data-snippet="boss">
-# from the repo root — copy a broken problem somewhere the agent can edit
-cp -r problems/01-fix-the-bug /tmp/boss && cd /tmp/boss
-node --test        # watch it FAIL first — that's the target
-
-# run YOUR agent from inside the broken repo (adjust the path)
-node ~/build-a-coding-agent/agent/agent.mjs
-</script>
-
-<script type="text/plain" data-snippet="bosstask">
-The tests in this folder are failing. Run `node --test`, read the code,
-find the bug, fix it with edit_file, and run the tests again until they pass.
-</script>
-
-<!-- ── scaffolds: structure given, logic left to the driver ── -->
-
-<script type="text/plain" data-snippet="s2scaf">
-import { callModel } from './model.mjs'
-import { createInterface } from 'node:readline/promises'
-
-const rl = createInterface({ input: process.stdin, output: process.stdout })
-const messages = [
-  { role: 'system', content: 'You are a helpful coding assistant.' },
-]
-
-while (true) {
-  const input = await rl.question('\nyou › ')
-  if (input === 'exit') break
-
-  // YOU:
-  // 1. push the user's line onto `messages`  ->  { role: 'user', content: input }
-  // 2. call the model:  const reply = await callModel(messages, [])
-  // 3. push the reply    ->  { role: 'assistant', content: reply.text }
-  // 4. print reply.text
-}
-rl.close()
-</script>
-
-<script type="text/plain" data-snippet="s3bscaf">
-import { tools, byName } from './tools.mjs'
-
-async function runTurn(messages) {
-  while (true) {
-    const reply = await callModel(messages, tools)
-    messages.push({ role: 'assistant', content: reply.text, tool_calls: reply.toolCalls })
-
-    // YOU — the core of the agent:
-    // • if reply.toolCalls is empty, the model is done talking to tools -> return reply.text
-    // • otherwise, for each call of reply.toolCalls:
-    //     - find the tool:  byName[call.name]
-    //     - run it:  await tool.run(call.arguments)   (try/catch; on error use the message text)
-    //     - push the result:  { role: 'tool', tool_call_id: call.id, content: String(result) }
-    // • then let the loop run again so the model sees the results
-  }
-}
-</script>
-
-<script type="text/plain" data-snippet="s4scaf">
-{
-  name: 'list_files',
-  description: 'List files and folders in a directory (default: current dir).',
-  parameters: {
-    type: 'object',
-    properties: { dir: { type: 'string', description: 'Directory path' } },
-  },
-  run: async ({ dir = '.' }) => {
-    // YOU: return the entries in `dir`, one per line.
-    // hint: readdir(dir, { withFileTypes: true }); mark folders with a trailing '/'.
-  },
-},
-{
-  name: 'write_file',
-  description: 'Write (or overwrite) a text file with the given content.',
-  parameters: {
-    type: 'object',
-    properties: { path: { type: 'string' }, content: { type: 'string' } },
-    required: ['path', 'content'],
-  },
-  run: async ({ path, content }) => {
-    // YOU: write `content` to `path`, then return a short confirmation string.
-  },
-},
-</script>
-
-<script type="text/plain" data-snippet="s5scaf">
-{
-  name: 'edit_file',
-  description:
-    'Replace an exact string in a file with a new string. ' +
-    'The old string must appear EXACTLY ONCE. Prefer this over write_file for edits.',
-  parameters: {
-    type: 'object',
-    properties: {
-      path: { type: 'string' },
-      old: { type: 'string', description: 'Exact text to find (must be unique)' },
-      new: { type: 'string', description: 'Text to replace it with' },
-    },
-    required: ['path', 'old', 'new'],
-  },
-  run: async ({ path, old, new: replacement }) => {
-    // YOU:
-    // 1. read the file
-    // 2. count how many times `old` appears — throw if 0 (not found) or > 1 (not unique)
-    // 3. replace the one occurrence, write the file back, return a confirmation
-  },
-},
-</script>
-
-<script type="text/plain" data-snippet="s6scaf">
-{
-  name: 'run_bash',
-  description: 'Run a shell command in the current directory and return stdout+stderr.',
-  parameters: {
-    type: 'object',
-    properties: { command: { type: 'string' } },
-    required: ['command'],
-  },
-  run: async ({ command }) => {
-    // YOU:
-    // 1. await confirm(...) showing the command; if not approved, return 'DENIED by user.'
-    // 2. otherwise run it:  await exec('bash', ['-c', command], { timeout: 30_000 })
-    // 3. return (stdout + stderr) truncated to ~4000 chars; on error, return the exit info
-  },
-},
-</script>
-
 <!-- ───────────── page data + render ───────────── -->
 <script>
 // ⬇⬇⬇  SET THIS after you push the repo, so the clone command is real  ⬇⬇⬇
@@ -728,112 +320,86 @@ const REPO_URL = "https://github.com/colefoster/build-a-coding-agent.git";
 
 const STEPS = [
   { id:"s1", n:1, title:"Hello, model", time:"5 min", milestone:"M1 · Model connection",
-    nav:"Send one message and print the reply. Confirms auth and the subscription work before building anything else.",
+    nav:"Send one message to the model and print its reply. This just proves the connection and subscription work before you build anything.",
     driver:[
-      "The starting `agent/agent.mjs` already contains this block.",
-      "Run it and check the output.",
+      "Open `agent/agent.mjs` — it already contains this first step.",
+      "Run `node agent.mjs` and check that a one-line reply prints.",
     ],
-    snips:[{id:"s1", file:"agent/agent.mjs"},{id:"s1run", file:"terminal", cap:"Run it:"}],
-    done:"A one-sentence reply prints." },
+    done:"A one-sentence reply prints in your terminal." },
 
   { id:"s2", n:2, title:"Conversation loop", time:"5 min", milestone:"M2 · Conversation loop",
-    nav:"Wrap the single call in a loop and keep the messages array between turns so context persists.",
+    nav:"Turn that single call into a back-and-forth chat. No tools yet — just prove the loop works and remembers.",
     driver:[
-      "Replace the Station 1 block with a `while (true)` read-eval-print loop.",
-      "Seed `messages` with one system message; push each user and assistant turn.",
-      "Pass `[]` for tools.",
+      "In `agent.mjs`, wrap the call in a loop: read a line the person types, send it to the model, print the reply, repeat.",
+      "Keep a running `messages` list. Each turn, add the person's line and then the model's reply, so the model can see the whole conversation.",
+      "Don't give it any tools yet.",
     ],
-    snips:[{id:"s2", scaf:"s2scaf", file:"agent/agent.mjs", cap:"Fill in the loop body (reveal the answer if stuck):"}],
-    done:'Follow-up questions work: "my name is Sam", then "what is my name?" returns Sam.' },
+    done:'It holds a conversation: say "my name is Sam", then ask "what is my name?" and it answers Sam.' },
 
   { id:"s3", n:3, title:"First tool: read_file", time:"10 min", milestone:"M3 · Tool loop", star:true,
-    nav:"Add tool calling. When the model requests a tool, run it, return the result, and let the model continue.",
+    nav:"Give the model its first tool. The key idea: the model can now ask you to run something, you run it, hand back the result, and let it keep going.",
     driver:[
-      "Create `agent/tools.mjs` with a single `read_file` tool (snippet A).",
-      "In `agent.mjs`, import the tools and pass them to `callModel(messages, tools)`.",
-      "Add the inner loop (snippet B): push the assistant message with `tool_calls`; if there are none, return the text; otherwise run each tool in a try/catch, push a `tool` message, and loop.",
-      "Rewire the REPL to call `runTurn(messages)`. Delete Station 2's `callModel` line and its `assistant` push — `runTurn` does both. Pasting instead of replacing causes a double call and `agent › undefined`.",
-      "Snippet C is the complete `agent.mjs` for this step if you prefer to paste the whole file.",
+      "Create a new file `agent/tools.mjs` that defines one tool, `read_file`: a name, a description, its inputs, and a function that actually reads a file. This one object is the pattern every later tool copies.",
+      "In `agent.mjs`, hand those tools to the model on each call so it knows they exist.",
+      "After each reply, check whether the model asked to use a tool. If it did: run that tool, add the result to `messages`, and call the model again. If it didn't: print the reply and wait for the next input.",
+      "That check-run-repeat loop replaces the simple chat loop from Step 2 (it now makes the model call for you). Open the detail below or copy `solution/agent.mjs` if you get tangled up.",
     ],
-    snips:[
-      {id:"s3a", file:"agent/tools.mjs", cap:"A — new file (worked example — the pattern every later tool copies):"},
-      {id:"s3b", scaf:"s3bscaf", file:"agent/agent.mjs", cap:"B — the inner loop (fill in the core):"},
-      {id:"s3full", file:"agent/agent.mjs", cap:"C — stuck? the complete file for this step:"},
-    ],
-    done:'Ask "what is in README.md?" — the model calls read_file and answers from the contents.' },
+    done:'Ask "what is in README.md?" — the model uses read_file, then answers from the file\'s contents.' },
 
   { id:"s4", n:4, title:"list_files + write_file", time:"6 min", milestone:"M4 · More tools",
-    nav:"Add directory listing and file writing. Same pattern, two more tool objects.",
+    nav:"Add two more tools the same way you added read_file: one to see what's in a folder, one to create or overwrite a file.",
     driver:[
-      "Widen the import at the top of `tools.mjs` (snippet A).",
-      "Add both tool objects inside the `tools` array (snippet B).",
+      "Add a `list_files` tool that returns what's in a directory.",
+      "Add a `write_file` tool that writes text to a path.",
+      "Both follow the exact shape of `read_file` — only the description, inputs, and the function body change.",
     ],
-    snips:[
-      {id:"s4imp", file:"agent/tools.mjs", cap:"A — top of file:"},
-      {id:"s4", scaf:"s4scaf", file:"agent/tools.mjs", cap:"B — inside the tools array (fill in each run):"},
-    ],
-    done:"It lists the directory on request and creates a file with write_file." },
+    done:"It lists a folder when asked, and creates a real file on disk when asked." },
 
   { id:"s5", n:5, title:"edit_file", time:"6 min", milestone:"M4 · More tools",
-    nav:"Add a find-and-replace edit tool instead of rewriting whole files.",
+    nav:"Add a tool that changes part of a file, instead of rewriting the whole thing — the way real coding agents edit.",
     driver:[
-      "Add the `edit_file` object to the `tools` array.",
-      "It is strict: it errors if the target text is not unique, and the model recovers from that error.",
+      "Add an `edit_file` tool that replaces an exact piece of text in a file with new text.",
+      "Make it strict: if the target text is missing, or appears more than once, return an error instead of guessing. The model reads that error and tries again with something more specific.",
     ],
-    snips:[{id:"s5", scaf:"s5scaf", file:"agent/tools.mjs", cap:"Fill in the run body:"}],
-    done:"It edits a single line with edit_file, and the unique-match guard rejects an ambiguous edit." },
+    done:"It changes one line with edit_file, and refuses (with an error) when the target text isn't unique." },
 
   { id:"s6", n:6, title:"run_bash + approval gate", time:"7 min", milestone:"M5 · Shell access",
-    nav:"Add a command-runner so the agent can run tests, git, and builds. Each command requires approval.",
+    nav:"Give the agent a shell so it can run the tests, git, and builds — but make a human approve each command first.",
     driver:[
-      "Add the imports and `confirm()` helper at the top of `tools.mjs` (snippet A).",
-      "Add the `run_bash` object to the `tools` array (snippet B).",
-      "It prints `[y/N]` and runs only on `y`; a denial is returned as text. Output is truncated to 4000 chars.",
+      "Add a `run_bash` tool that runs a shell command and returns its output.",
+      "Before running anything, ask the person to approve the command with a simple y/N prompt. If they say no, return that as the result so the model tries a different approach.",
+      "Trim very long output (say, to ~4000 characters) so a noisy command doesn't overflow the model.",
     ],
-    snips:[
-      {id:"s6top", file:"agent/tools.mjs", cap:"A — top of file:"},
-      {id:"s6", scaf:"s6scaf", file:"agent/tools.mjs", cap:"B — inside the tools array (fill in the run):"},
-    ],
-    done:'"Run the tests" produces a [y/N] prompt; on y the agent uses the output, on n it changes approach.' },
+    done:'"Run the tests" shows a [y/N] prompt; press y and the agent reacts to the output, press n and it changes course.' },
 
   { id:"s7", n:7, title:"System prompt", time:"8 min", milestone:"M6 · System prompt", star:true,
-    nav:"Move the agent's behaviour into system-prompt.md and edit it to change how the model works.",
+    nav:"The tools give the agent hands; the system prompt gives it judgment. Small wording changes here change behaviour more than any code so far.",
     driver:[
-      "In `agent.mjs`, load the system message from `../system-prompt.md` instead of a hard-coded string.",
-      "Edit `system-prompt.md`: explore before editing, prefer edit_file, run tests to verify, stop when done.",
-      "Run a problem with a one-line prompt, then with the edited prompt, and compare.",
+      "Change `agent.mjs` to load the system message from the `system-prompt.md` file instead of a hard-coded string.",
+      "Edit `system-prompt.md` to shape how it works: explore before editing, prefer small edits, run the tests to verify, and stop when done.",
+      "Try a task with a one-line prompt, then with your edited prompt, and compare how differently it behaves.",
     ],
-    snips:[{id:"s7", file:"agent/agent.mjs"}],
-    done:"The same model changes behaviour when the prompt changes." },
+    done:"The same model visibly changes behaviour when you change the prompt." },
 
   { id:"s8", n:8, title:"Polish (optional)", time:"6 min", milestone:"Polish",
-    nav:"Optional refinements. Pick one or two.",
+    nav:"The agent works. These are optional quality-of-life touches — pick one or two.",
     driver:[
-      "A — cap the inner loop with a step counter so it cannot run forever.",
-      "C — dim the tool-log lines.",
-      "D — add a grep tool so the model can search without reading every file.",
-    ],
-    snips:[
-      {id:"s8a", file:"agent/agent.mjs", cap:"A — step limit:"},
-      {id:"s8b", file:"agent/agent.mjs", cap:"C — dim the tool log:"},
-      {id:"s8c", file:"agent/tools.mjs", cap:"D — grep tool:"},
+      "Add a safety cap so the tool loop can't run forever.",
+      "Make the tool log easier to read (dim it, shorten long arguments).",
+      "Add a search/`grep` tool so the model can find code without reading every file.",
     ],
     menu:true,
-    done:"Small usability improvements." },
+    done:"The agent is a little nicer to use than before." },
 
   { id:"s9", n:9, title:"Run on a broken repo", time:"10 min", milestone:"M7 · Run on a real repo", star:true,
-    nav:"Run the finished agent against a repo in problems/ with a failing test, and have it fix the test. If the agent misbehaves, change the system prompt rather than the code.",
+    nav:"Point the agent you just built at a repo it's never seen, with a failing test, and have it fix the test. If it misbehaves, change the system prompt rather than the code.",
     driver:[
-      "Copy a problem to a scratch directory the agent can edit.",
-      "Run `node --test` to see the failing test — that is the target.",
-      "Run the agent from that directory and give it the task (second box).",
-      "Check whether it explores, runs the tests, recovers from errors, and stops when green.",
+      "Copy one of the `problems/` folders to a scratch directory the agent can freely edit.",
+      "Run its tests once to watch them fail — that failing test is the target.",
+      "Start your agent inside that folder and tell it to read the failing tests, fix the code, and re-run until they pass.",
+      "Watch whether it explores first, runs the tests, recovers from errors, and stops when green.",
     ],
-    snips:[
-      {id:"boss", file:"terminal"},
-      {id:"bosstask", file:"give this to the agent", cap:"The task:"},
-    ],
-    done:"`node --test` passes." },
+    done:"`node --test` passes — the agent fixed the repo on its own." },
 ];
 
 // Exact operations per step — shown in a collapsed <details> as a fallback.
@@ -899,22 +465,6 @@ document.querySelectorAll('pre[data-code]').forEach(pre => { pre.textContent = s
 // ---- build the steps ----
 const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const md = s => esc(s).replace(/`([^`]+)`/g,'<code class="inl">$1</code>');
-function rawBlock(id, file){
-  const fileLbl = file.includes('.') ? '<b>'+esc(file)+'</b>' : esc(file);
-  return `<div class="codewrap"><div class="codebar">
-    <span class="file">${fileLbl}</span>
-    <button class="copy" data-snip="${id}">Copy</button></div>
-    <pre class="code">${esc(snipText[id])}</pre></div>`;
-}
-function codeBlock(snip){
-  const cap = snip.cap ? `<p class="caption">${esc(snip.cap)}</p>` : '';
-  const visible = snip.scaf || snip.id;
-  let html = cap + rawBlock(visible, snip.file);
-  if(snip.scaf){
-    html += `<details class="reveal"><summary>Reveal filled-in code</summary>${rawBlock(snip.id, snip.file)}</details>`;
-  }
-  return html;
-}
 document.getElementById('steps').innerHTML = STEPS.map(st => `
   <section class="step" id="${st.id}">
     <div class="stephead">
@@ -924,9 +474,8 @@ document.getElementById('steps').innerHTML = STEPS.map(st => `
     </div>
     <p class="intent">${md(st.nav)}</p>
     <ol class="steps">${st.driver.map(d=>`<li>${md(d)}</li>`).join('')}</ol>
-    ${(LOWLEVEL[st.id]&&LOWLEVEL[st.id].length)?`<details class="ll"><summary>Exact operations</summary><ul>${LOWLEVEL[st.id].map(x=>`<li>${md(x)}</li>`).join('')}</ul></details>`:''}
     ${st.menu?'<p class="menu-note">Independent — pick one or two:</p>':''}
-    ${st.snips.map(codeBlock).join('')}
+    ${(LOWLEVEL[st.id]&&LOWLEVEL[st.id].length)?`<details class="ll"><summary>Stuck? Step-by-step detail</summary><ul>${LOWLEVEL[st.id].map(x=>`<li>${md(x)}</li>`).join('')}</ul></details>`:''}
     <div class="done"><b>✓ Done when</b> — ${md(st.done)}</div>
   </section>`).join('');
 
