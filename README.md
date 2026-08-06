@@ -41,7 +41,7 @@ build everything else together.
 
 | Path | What it is |
 |------|-----------|
-| **`site/index.html`** | The facilitator board — open this on the shared screen. |
+| **`site/index.html`** | The guided walkthrough — open this on the shared screen and drive from the top. Every step has the exact code with copy buttons. |
 | **`stations/`** | The ordered build steps. One markdown card per step. |
 | **`system-prompt.md`** | The agent's brain. We iterate on this live. |
 | **`agent/`** | The code we write. `model.mjs` is given; the rest is us. |

@@ -3,163 +3,620 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Build a Coding Agent — Mob Session</title>
+<title>Build a Coding Agent — Walkthrough</title>
 <style>
   :root{
-    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --ink:#e6edf3; --muted:#9aa7b4;
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2431; --ink:#e6edf3; --muted:#9aa7b4;
     --line:#2a3340; --accent:#7c9cff; --accent2:#59d499; --warn:#f0b45e; --star:#ffd166;
+    --code:#0a0e14; --nav:#0b0f16;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
   @media (prefers-color-scheme:light){
-    :root{--bg:#f6f8fa;--panel:#fff;--panel2:#f0f3f7;--ink:#1b2430;--muted:#5a6672;
-      --line:#e2e8f0;--accent:#3b5bff;--accent2:#12a45a;--warn:#b8791a;--star:#c99700;}
+    :root{--bg:#f6f8fa;--panel:#fff;--panel2:#eef2f7;--ink:#1b2430;--muted:#5a6672;
+      --line:#e2e8f0;--accent:#3b5bff;--accent2:#12a45a;--warn:#9a6a12;--star:#c99700;
+      --code:#0d1220;--nav:#fbfcfe;}
   }
   *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
-    line-height:1.5;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:1100px;margin:0 auto;padding:2.5rem 1.5rem 4rem}
-  header h1{font-size:clamp(1.9rem,4vw,3rem);margin:0 0 .4rem;letter-spacing:-.02em}
-  header .sub{color:var(--muted);font-size:1.05rem;margin:0}
-  .idea{margin:1.6rem 0;padding:1rem 1.25rem;border-left:3px solid var(--accent);
-    background:var(--panel);border-radius:0 10px 10px 0;font-size:1.1rem}
+    line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .layout{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1240px;margin:0 auto}
+  /* sidebar */
+  nav{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;
+    background:var(--nav);border-right:1px solid var(--line);padding:1.4rem 1rem}
+  nav .brand{font-weight:700;font-size:1.02rem;letter-spacing:-.01em;margin:0 0 .2rem}
+  nav .brand small{display:block;color:var(--muted);font-weight:500;font-size:.72rem;margin-top:.15rem}
+  nav .mgroup{margin-top:1.1rem;font-size:.66rem;text-transform:uppercase;letter-spacing:.12em;
+    color:var(--muted);font-weight:700;padding:0 .4rem}
+  nav a{display:block;text-decoration:none;color:var(--muted);font-size:.86rem;
+    padding:.32rem .5rem;border-radius:7px;border-left:2px solid transparent;margin:.1rem 0}
+  nav a:hover{color:var(--ink);background:var(--panel)}
+  nav a.active{color:var(--ink);background:var(--panel);border-left-color:var(--accent);font-weight:600}
+  nav a .n{font-family:var(--mono);color:var(--accent);font-size:.78rem;margin-right:.35rem}
+  /* main */
+  main{padding:2.2rem 2.2rem 6rem;min-width:0}
+  header.hero h1{font-size:clamp(1.7rem,3.4vw,2.5rem);margin:0 0 .3rem;letter-spacing:-.02em}
+  header.hero p{color:var(--muted);margin:.2rem 0 0}
+  .idea{margin:1.4rem 0;padding:.9rem 1.15rem;border-left:3px solid var(--accent);
+    background:var(--panel);border-radius:0 10px 10px 0}
   .idea b{color:var(--accent)}
-  h2{font-size:1.35rem;margin:2.6rem 0 1rem;letter-spacing:-.01em;
-    display:flex;align-items:center;gap:.5rem}
-  h2 .k{font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  .banner{display:none;margin:1rem 0;padding:.8rem 1rem;border:1px solid var(--warn);
+    background:color-mix(in srgb,var(--warn) 12%,transparent);border-radius:10px;
+    color:var(--ink);font-size:.9rem}
+  .banner code{background:var(--panel2);padding:.1rem .35rem;border-radius:5px}
+  section.step{scroll-margin-top:1rem;padding:1.9rem 0;border-top:1px solid var(--line)}
+  section.step:first-of-type{border-top:none}
+  .stephead{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin-bottom:.2rem}
+  .chip{font-size:.66rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
     color:var(--muted);border:1px solid var(--line);padding:.15rem .5rem;border-radius:99px}
-  pre.diagram{background:var(--panel);border:1px solid var(--line);border-radius:12px;
-    padding:1.25rem;overflow-x:auto;font-family:var(--mono);font-size:.82rem;
-    line-height:1.35;color:var(--ink)}
-  .setup{background:var(--panel);border:1px solid var(--line);border-radius:12px;
-    padding:1rem 1.25rem;font-family:var(--mono);font-size:.85rem;overflow-x:auto}
-  .setup .c{color:var(--accent2)}
-  .setup .ok{color:var(--muted)}
-  .grid{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
-    padding:1.1rem 1.15rem;position:relative;transition:transform .1s,border-color .1s}
-  .card:hover{transform:translateY(-2px);border-color:var(--accent)}
-  .card a.title{color:var(--ink);text-decoration:none;font-weight:650;font-size:1.05rem;
-    display:flex;align-items:baseline;gap:.55rem}
-  .card .num{font-family:var(--mono);color:var(--accent);font-size:.9rem;font-weight:700}
-  .card.star{border-color:var(--star)}
-  .card.star .num{color:var(--star)}
-  .card .time{position:absolute;top:1.05rem;right:1.1rem;font-size:.72rem;color:var(--muted);
-    font-family:var(--mono);border:1px solid var(--line);border-radius:99px;padding:.1rem .5rem}
-  .card p{margin:.55rem 0 0;color:var(--muted);font-size:.9rem}
-  .card .done{margin-top:.6rem;font-size:.82rem;color:var(--ink)}
-  .card .done b{color:var(--accent2)}
-  .probs{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
-  .prob{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:1rem}
-  .prob h3{margin:0 0 .3rem;font-size:.98rem;font-family:var(--mono)}
-  .prob p{margin:0;color:var(--muted);font-size:.85rem}
-  table.time{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:.5rem}
-  table.time td{padding:.4rem .6rem;border-bottom:1px solid var(--line)}
-  table.time td:first-child{font-family:var(--mono);color:var(--accent);white-space:nowrap;width:1%}
-  table.time tr:last-child td{border-bottom:none}
-  footer{margin-top:3rem;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);
-    padding-top:1.25rem}
+  .chip.star{color:var(--star);border-color:var(--star)}
+  .chip.time{color:var(--accent2);border-color:transparent;background:var(--panel2)}
+  .stephead h2{font-size:1.4rem;margin:0;letter-spacing:-.01em}
+  .stephead h2 .num{font-family:var(--mono);color:var(--accent)}
+  .role{margin:1rem 0;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+  .role .lbl{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+    padding:.4rem .8rem}
+  .nav-say .lbl{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+  .drv-do .lbl{background:color-mix(in srgb,var(--accent2) 16%,transparent);color:var(--accent2)}
+  .role .body{padding:.7rem .9rem;background:var(--panel)}
+  .role .body p{margin:0}
+  .drv-do ol{margin:.1rem 0;padding-left:1.3rem}
+  .drv-do li{margin:.28rem 0}
+  code.inl{font-family:var(--mono);font-size:.85em;background:var(--panel2);
+    padding:.08rem .35rem;border-radius:5px}
+  .codewrap{margin:1rem 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--code)}
+  .codebar{display:flex;align-items:center;justify-content:space-between;
+    padding:.4rem .7rem;background:color-mix(in srgb,var(--code) 60%,#8892a010);
+    border-bottom:1px solid var(--line)}
+  .codebar .file{font-family:var(--mono);font-size:.76rem;color:var(--muted)}
+  .codebar .file b{color:var(--accent)}
+  .copy{font-family:var(--sans);font-size:.72rem;font-weight:600;cursor:pointer;
+    border:1px solid var(--line);background:transparent;color:var(--muted);
+    padding:.2rem .6rem;border-radius:6px;transition:.12s}
+  .copy:hover{color:var(--ink);border-color:var(--accent)}
+  .copy.done{color:var(--accent2);border-color:var(--accent2)}
+  pre.code{margin:0;padding:.9rem 1rem;overflow-x:auto;font-family:var(--mono);
+    font-size:.8rem;line-height:1.5;color:#d6deeb;tab-size:2}
+  @media (prefers-color-scheme:light){pre.code{color:#dbe3f0}}
+  .caption{font-size:.82rem;color:var(--muted);margin:.9rem 0 -.4rem}
+  .done{margin-top:1rem;padding:.6rem .9rem;border-radius:9px;
+    background:color-mix(in srgb,var(--accent2) 10%,transparent);
+    border:1px solid color-mix(in srgb,var(--accent2) 30%,transparent);font-size:.9rem}
+  .done b{color:var(--accent2)}
+  pre.diagram{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:1.1rem;overflow-x:auto;font-family:var(--mono);font-size:.76rem;line-height:1.35}
+  .setup-note{color:var(--muted);font-size:.85rem;margin:.5rem 0 0}
+  footer{margin-top:2rem;padding-top:1.3rem;border-top:1px solid var(--line);
+    color:var(--muted);font-size:.86rem}
   .pill{display:inline-block;background:var(--panel2);border:1px solid var(--line);
-    border-radius:99px;padding:.15rem .6rem;font-size:.75rem;color:var(--muted);margin-right:.3rem}
+    border-radius:99px;padding:.15rem .6rem;font-size:.74rem;color:var(--muted);margin:.15rem .3rem .15rem 0}
+  .menu-note{font-size:.82rem;color:var(--muted);margin:.2rem 0 .6rem}
+  @media (max-width:820px){
+    .layout{grid-template-columns:1fr}
+    nav{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}
+    main{padding:1.4rem}
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>Build a Coding Agent</h1>
-    <p class="sub">Growth session · mob programming · one hour · from scratch, on <b>Pi</b></p>
-  </header>
+<div class="layout">
+  <nav id="toc">
+    <p class="brand">Build a Coding Agent<small>mob session · 60 min · on Pi</small></p>
+  </nav>
 
-  <div class="idea">
-    <b>The whole idea:</b> a coding agent is a loop that asks a model what to do,
-    runs the tool it asked for, hands back the result, and repeats until it's done.
-    We build that loop, its tools, and its prompt — together.
-  </div>
+  <main>
+    <header class="hero">
+      <h1>Build a Coding Agent</h1>
+      <p>A self-guided walkthrough. Drive from the top; rotate the keyboard each step.</p>
+    </header>
 
-  <h2><span class="k">Setup</span> One machine, once</h2>
-  <div class="setup">
-    <span class="c">cd</span> agent && <span class="c">npm</span> install<br>
-    <span class="c">node</span> model.mjs   <span class="ok"># must print:  model says: "connection ok"</span>
-  </div>
+    <div class="idea">
+      <b>The whole idea:</b> a coding agent is a loop that asks a model what to do,
+      runs the tool it asked for, hands the result back, and repeats until it's done.
+      We build the loop, its tools, and its prompt. Pi gives us the one hard part —
+      talking to the model on the subscription.
+    </div>
 
-  <h2><span class="k">Mental model</span> It's just a loop</h2>
-  <pre class="diagram">
+    <div class="banner" id="repoBanner">
+      ⚠ Set <code>REPO_URL</code> near the bottom of this file
+      (<code>site/index.html</code>) so the clone command below is real. Right now it's a placeholder.
+    </div>
+
+    <!-- SETUP -->
+    <section class="step" id="setup">
+      <div class="stephead"><span class="chip">Setup</span><h2>One machine, once</h2></div>
+      <div class="role drv-do"><div class="lbl">Do this before the mob arrives</div>
+        <div class="body"><p>Clone, install, and prove the model connection. If the last
+        command doesn't print <code class="inl">connection ok</code>, this machine isn't logged
+        into the Pi/Codex subscription — fix that first; everything depends on it.</p></div></div>
+      <div class="codewrap"><div class="codebar"><span class="file">terminal</span>
+        <button class="copy" data-snip="setup">Copy</button></div>
+        <pre class="code" data-code="setup"></pre></div>
+      <p class="setup-note">Then keep this page open on the shared screen and walk the steps below.</p>
+    </section>
+
+    <!-- MODEL -->
+    <section class="step" id="model">
+      <div class="stephead"><span class="chip">Mental model</span><h2>It's just a loop</h2></div>
+      <pre class="diagram">
    you type a task
          │
          ▼
-    ┌─────────┐   tools + messages   ┌───────────┐
-    │  LOOP   │ ───────────────────▶ │   MODEL    │
-    │ (ours)  │ ◀─────────────────── │  (via Pi)  │
-    └─────────┘   text or tool call  └───────────┘
+    ┌─────────┐   messages + tools   ┌────────────┐
+    │  LOOP   │ ───────────────────▶ │   MODEL     │
+    │ (ours)  │ ◀─────────────────── │  (via Pi)   │
+    └─────────┘   text or tool call  └────────────┘
          │
-   model wants a tool?  ── yes ──▶  run it, append the result, loop again
+   model wants a tool?  ── yes ──▶  run it · append result · loop again
          │
-         no
-         ▼
-   print the answer, wait for the human
+         no ─▶ print the answer, wait for the human
 
-   WE build three things:  the tools · the loop · the system prompt
-   Pi gives us one thing:  callModel(messages, tools) → { text, toolCalls }</pre>
+   WE build:  the tools · the loop · the system prompt
+   Pi gives:  callModel(messages, tools) → { text, toolCalls }</pre>
+    </section>
 
-  <h2><span class="k">Stations</span> Build it, in order</h2>
-  <div class="grid" id="stations"></div>
+    <div id="steps"></div>
 
-  <h2><span class="k">Boss fight</span> Broken repos to fix</h2>
-  <div class="probs" id="problems"></div>
-
-  <h2><span class="k">Timing</span> 60 minutes</h2>
-  <table class="time" id="timing"></table>
-
-  <footer>
-    <span class="pill">driver rotates every station</span>
-    <span class="pill">model.mjs is the black box — don't touch it</span>
-    <span class="pill">stuck? solution/ has the answers</span>
-    <p style="margin-top:1rem">Full instructions live in <code>stations/</code> · run-of-show in <code>FACILITATOR.md</code></p>
-  </footer>
+    <footer>
+      <span class="pill">rotate the driver each step</span>
+      <span class="pill">model.mjs is the black box — never edit it</span>
+      <span class="pill">stuck? paste from solution/</span>
+      <p style="margin-top:.8rem">Env knobs: <code class="inl">PI_THINKING=low</code> for snappier
+      turns while building, <code class="inl">medium</code> for the boss fight ·
+      <code class="inl">PI_MODEL</code> / <code class="inl">PI_PROVIDER</code> to override.</p>
+    </footer>
+  </main>
 </div>
 
+<!-- ───────────── raw code snippets (not executed, zero-escaping) ───────────── -->
+<script type="text/plain" data-snippet="setup">
+git clone REPO_URL_PLACEHOLDER build-a-coding-agent
+cd build-a-coding-agent/agent
+npm install
+node model.mjs        # → model says: "connection ok"
+</script>
+
+<script type="text/plain" data-snippet="s1">
+import { callModel } from './model.mjs'
+
+const messages = [
+  { role: 'system', content: 'You are a terse assistant.' },
+  { role: 'user', content: 'In one sentence: what is a coding agent?' },
+]
+
+const reply = await callModel(messages, [])   // no tools yet
+console.log(reply.text)
+</script>
+
+<script type="text/plain" data-snippet="s1run">
+node agent.mjs
+</script>
+
+<script type="text/plain" data-snippet="s2">
+import { callModel } from './model.mjs'
+import { createInterface } from 'node:readline/promises'
+
+const rl = createInterface({ input: process.stdin, output: process.stdout })
+const messages = [
+  { role: 'system', content: 'You are a helpful coding assistant.' },
+]
+
+while (true) {
+  const input = await rl.question('\nyou › ')
+  if (input === 'exit') break
+
+  messages.push({ role: 'user', content: input })
+  const reply = await callModel(messages, [])
+  messages.push({ role: 'assistant', content: reply.text })
+
+  console.log(`\nagent › ${reply.text}`)
+}
+rl.close()
+</script>
+
+<script type="text/plain" data-snippet="s3a">
+import { readFile } from 'node:fs/promises'
+
+export const tools = [
+  {
+    name: 'read_file',
+    description: 'Read a UTF-8 text file and return its contents.',
+    parameters: {
+      type: 'object',
+      properties: { path: { type: 'string', description: 'File path to read' } },
+      required: ['path'],
+    },
+    run: async ({ path }) => await readFile(path, 'utf8'),
+  },
+]
+
+export const byName = Object.fromEntries(tools.map(t => [t.name, t]))
+</script>
+
+<script type="text/plain" data-snippet="s3b">
+import { tools, byName } from './tools.mjs'
+
+async function runTurn(messages) {
+  while (true) {
+    const reply = await callModel(messages, tools)
+    messages.push({ role: 'assistant', content: reply.text, tool_calls: reply.toolCalls })
+
+    if (reply.toolCalls.length === 0) {
+      return reply.text                       // model is done, talk to the human
+    }
+
+    for (const call of reply.toolCalls) {
+      const tool = byName[call.name]
+      let result
+      try {
+        result = await tool.run(call.arguments)
+      } catch (err) {
+        result = `ERROR: ${err.message}`      // feed errors back, don't crash
+      }
+      console.log(`  ⚙ ${call.name}(${JSON.stringify(call.arguments)})`)
+      messages.push({ role: 'tool', tool_call_id: call.id, content: String(result) })
+    }
+  }
+}
+
+// In your REPL, call runTurn(messages) instead of the bare callModel:
+//   const answer = await runTurn(messages)
+//   console.log(`\nagent › ${answer}`)
+</script>
+
+<script type="text/plain" data-snippet="s4">
+import { readFile, writeFile, readdir } from 'node:fs/promises'
+
+// add these two objects inside the `tools` array, next to read_file:
+{
+  name: 'list_files',
+  description: 'List files and folders in a directory (default: current dir).',
+  parameters: {
+    type: 'object',
+    properties: { dir: { type: 'string', description: 'Directory path' } },
+  },
+  run: async ({ dir = '.' }) => {
+    const entries = await readdir(dir, { withFileTypes: true })
+    return entries.map(e => (e.isDirectory() ? `${e.name}/` : e.name)).join('\n')
+  },
+},
+{
+  name: 'write_file',
+  description: 'Write (or overwrite) a text file with the given content.',
+  parameters: {
+    type: 'object',
+    properties: {
+      path: { type: 'string' },
+      content: { type: 'string' },
+    },
+    required: ['path', 'content'],
+  },
+  run: async ({ path, content }) => {
+    await writeFile(path, content, 'utf8')
+    return `Wrote ${content.length} chars to ${path}`
+  },
+},
+</script>
+
+<script type="text/plain" data-snippet="s5">
+// add inside the `tools` array:
+{
+  name: 'edit_file',
+  description:
+    'Replace an exact string in a file with a new string. ' +
+    'The old string must appear EXACTLY ONCE. Prefer this over write_file for edits.',
+  parameters: {
+    type: 'object',
+    properties: {
+      path: { type: 'string' },
+      old: { type: 'string', description: 'Exact text to find (must be unique)' },
+      new: { type: 'string', description: 'Text to replace it with' },
+    },
+    required: ['path', 'old', 'new'],
+  },
+  run: async ({ path, old, new: replacement }) => {
+    const before = await readFile(path, 'utf8')
+    const count = before.split(old).length - 1
+    if (count === 0) throw new Error(`"${old}" not found in ${path}`)
+    if (count > 1) throw new Error(`"${old}" appears ${count}× in ${path} — make it unique`)
+    await writeFile(path, before.replace(old, replacement), 'utf8')
+    return `Edited ${path}`
+  },
+},
+</script>
+
+<script type="text/plain" data-snippet="s6">
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { createInterface } from 'node:readline/promises'
+const exec = promisify(execFile)
+
+async function confirm(question) {
+  const rl = createInterface({ input: process.stdin, output: process.stdout })
+  const answer = await rl.question(question)
+  rl.close()
+  return answer.trim().toLowerCase() === 'y'
+}
+
+// add inside the `tools` array:
+{
+  name: 'run_bash',
+  description: 'Run a shell command in the current directory and return stdout+stderr.',
+  parameters: {
+    type: 'object',
+    properties: { command: { type: 'string' } },
+    required: ['command'],
+  },
+  run: async ({ command }) => {
+    if (!(await confirm(`\n  ⚠  run: ${command}\n  allow? [y/N] `))) {
+      return 'DENIED by user.'                // fed back to the model — it adapts
+    }
+    try {
+      const { stdout, stderr } = await exec('bash', ['-c', command], { timeout: 30_000 })
+      return (stdout + stderr).slice(0, 4000) || '(no output)'
+    } catch (err) {
+      return `exit ${err.code}: ${(err.stdout || '') + (err.stderr || err.message)}`.slice(0, 4000)
+    }
+  },
+},
+</script>
+
+<script type="text/plain" data-snippet="s7">
+import { readFile } from 'node:fs/promises'
+
+// replace the hard-coded system string with the file — now you can edit the
+// agent's brain without touching JS:
+const systemPrompt = await readFile(new URL('../system-prompt.md', import.meta.url), 'utf8')
+
+const messages = [{ role: 'system', content: systemPrompt }]
+</script>
+
+<script type="text/plain" data-snippet="s8a">
+// A. Safety rail — cap the inner loop so a stuck agent can't run forever:
+for (let step = 0; step < 25; step++) {
+  // ...the existing loop body...
+}
+console.log('⚠ hit step limit')
+</script>
+
+<script type="text/plain" data-snippet="s8b">
+// C. Readable tool output — dim it, truncate long args:
+const dim = s => `\x1b[2m${s}\x1b[0m`
+console.log(dim(`  ⚙ ${call.name} ${JSON.stringify(call.arguments).slice(0, 80)}`))
+</script>
+
+<script type="text/plain" data-snippet="s8c">
+// D. A grep tool — find code without reading every file:
+{
+  name: 'grep',
+  description: 'Search files recursively for a regex. Returns matching file:line.',
+  parameters: {
+    type: 'object',
+    properties: { pattern: { type: 'string' }, dir: { type: 'string' } },
+    required: ['pattern'],
+  },
+  run: async ({ pattern, dir = '.' }) => {
+    const { execFile } = await import('node:child_process')
+    const { promisify } = await import('node:util')
+    try {
+      const { stdout } = await promisify(execFile)('grep', ['-rn', pattern, dir])
+      return stdout.slice(0, 3000) || '(no matches)'
+    } catch { return '(no matches)' }
+  },
+},
+</script>
+
+<script type="text/plain" data-snippet="boss">
+# from the repo root — copy a broken problem somewhere the agent can edit
+cp -r problems/01-fix-the-bug /tmp/boss && cd /tmp/boss
+node --test        # watch it FAIL first — that's the target
+
+# run YOUR agent from inside the broken repo (adjust the path)
+node ~/build-a-coding-agent/agent/agent.mjs
+</script>
+
+<script type="text/plain" data-snippet="bosstask">
+The tests in this folder are failing. Run `node --test`, read the code,
+find the bug, fix it with edit_file, and run the tests again until they pass.
+</script>
+
+<!-- ───────────── page data + render ───────────── -->
 <script>
-const stations = [
-  {n:0,t:"Mental model",time:"5m",file:"00-intro",goal:"Draw the loop. Agree on what we own vs. what Pi gives us.",done:"Everyone can describe the loop out loud."},
-  {n:1,t:"Hello, model",time:"5m",file:"01-hello-model",goal:"One message in, one answer out. Prove the connection.",done:"A sentence prints."},
-  {n:2,t:"The loop",time:"5m",file:"02-the-loop",goal:"Wrap it in a REPL you can chat with. Keep history alive.",done:"It remembers your name across two turns."},
-  {n:3,t:"First tool: read_file",time:"10m",file:"03-read-file",goal:"Describe a tool, detect the call, run it, feed the result back. THE pattern.",done:'“what’s in README.md?” → it reads, then answers.',star:true},
-  {n:4,t:"list_files + write_file",time:"6m",file:"04-list-and-write",goal:"Two more tools, same pattern. Split the room.",done:"It can explore a folder and create a file."},
-  {n:5,t:"edit_file",time:"6m",file:"05-edit-file",goal:"Surgical find-and-replace edits, not whole-file rewrites.",done:"It changes one line and the unique-match guard fires."},
-  {n:6,t:"run_bash + approval",time:"7m",file:"06-run-bash",goal:"Give it a shell — but make it ask [y/N] before running.",done:'“run the tests” → prompt → it reacts to the output.'},
-  {n:7,t:"System prompt",time:"8m",file:"07-system-prompt",goal:"Edit the agent's brain live. Spend words here, not code.",done:"Same model, visibly different behaviour."},
-  {n:8,t:"Polish",time:"6m",file:"08-polish",goal:"Pick 1–2: step limit, streaming, pretty output, grep, cost.",done:"Nicer to use than 6 minutes ago."},
-  {n:9,t:"Boss fight",time:"10m",file:"09-boss-fight",goal:"Point it at a broken repo it's never seen. Watch it go green.",done:"node --test prints all green.",star:true},
-];
-const problems = [
-  {t:"01 · fix-the-bug",d:"One failing test, one bug. Read → reason → edit → verify."},
-  {t:"02 · add-a-feature",d:"Implement a stubbed function from its tests."},
-  {t:"03 · make-tests-green",d:"Several failures across a file. Multi-fix."},
-  {t:"04 · greenfield",d:"Empty dir + a spec. Create files from nothing."},
-];
-const timing = [
-  ["0:00","Station 0 — mental model (whiteboard)"],
-  ["0:05","Stations 1–2 — hello + the loop"],
-  ["0:15","Station 3 — read_file ⭐ (slow down)"],
-  ["0:25","Stations 4–6 — the rest of the tools"],
-  ["0:44","Station 7 — system prompt (words, not code)"],
-  ["0:52","Station 8 — polish"],
-  ["0:58","Station 9 — boss fight ⭐ (the payoff)"],
+// ⬇⬇⬇  SET THIS after you push the repo, so the clone command is real  ⬇⬇⬇
+const REPO_URL = "REPLACE_ME";
+// ⬆⬆⬆  e.g. "git@github.com:colefoster/build-a-coding-agent.git"
+
+const STEPS = [
+  { id:"s1", n:1, title:"Hello, model", time:"5 min", milestone:"M1 · Prove the pipe",
+    nav:"Get a single answer back so we know auth + subscription are live before we build anything.",
+    driver:[
+      "The skeleton `agent/agent.mjs` already has this block — you don't even write it.",
+      "Run it and read the output.",
+    ],
+    snips:[{id:"s1", file:"agent/agent.mjs"},{id:"s1run", file:"terminal", cap:"Run it:"}],
+    done:"A one-sentence answer prints. The pipe works." },
+
+  { id:"s2", n:2, title:"The conversation loop", time:"5 min", milestone:"M2 · Make it a conversation",
+    nav:"Wrap the one-shot call in a loop so we can chat — and keep the messages array alive so it remembers.",
+    driver:[
+      "Replace the Station-1 block with a `while (true)` REPL.",
+      "Seed `messages` with one system message; push each user + assistant turn.",
+      "Still pass `[]` for tools — no tools yet.",
+    ],
+    snips:[{id:"s2", file:"agent/agent.mjs", cap:"Replace the whole file body with:"}],
+    done:'It holds a conversation. Say "my name is Sam", then ask "what\'s my name?" — it remembers.' },
+
+  { id:"s3", n:3, title:"First tool: read_file", time:"10 min", milestone:"M3 · Give it hands", star:true,
+    nav:"Teach the loop the one move everything else is built on: when the model asks for a tool, run it, feed the result back, and let the model continue.",
+    driver:[
+      "Create a NEW file `agent/tools.mjs` with a single `read_file` tool (snippet A).",
+      "In `agent.mjs`, import the tools and pass them to `callModel(messages, tools)`.",
+      "Add the inner loop (snippet B): push the assistant message WITH `tool_calls`; if there are no tool calls, return the text; otherwise run each tool in a try/catch and push a `tool` message, then loop again.",
+      "Call `runTurn(messages)` from your REPL instead of the bare `callModel`.",
+    ],
+    snips:[
+      {id:"s3a", file:"agent/tools.mjs", cap:"A — new file:"},
+      {id:"s3b", file:"agent/agent.mjs", cap:"B — the inner loop (the heart of the agent):"},
+    ],
+    done:'Ask "what\'s in README.md?" → you see `⚙ read_file(...)` fly by, then it answers from the contents.' },
+
+  { id:"s4", n:4, title:"list_files + write_file", time:"6 min", milestone:"M4 · More verbs",
+    nav:"It can read — now let it see the whole folder and create files. Same pattern, just more tool objects.",
+    driver:[
+      "Widen the import to include `writeFile, readdir`.",
+      "Paste both tool objects into the `tools` array. Split the room — one person per tool.",
+    ],
+    snips:[{id:"s4", file:"agent/tools.mjs"}],
+    done:'"What files are here?" lists them; "make hello.txt that says hi" actually creates the file on disk.' },
+
+  { id:"s5", n:5, title:"edit_file", time:"6 min", milestone:"M4 · More verbs",
+    nav:"Whole-file rewrites are dangerous. Add surgical find-and-replace — the way real agents actually edit.",
+    driver:[
+      "Paste the `edit_file` object into the `tools` array.",
+      "Note it's STRICT: it errors if the target text isn't unique. Strict tools that fail loudly make the model smarter.",
+    ],
+    snips:[{id:"s5", file:"agent/tools.mjs"}],
+    done:"It changes one line with edit_file (not write_file), and the unique-match guard fires on an ambiguous edit — then it recovers." },
+
+  { id:"s6", n:6, title:"run_bash + approval gate", time:"7 min", milestone:"M5 · A shell, safely",
+    nav:"This is the tool that turns a chatbot into a coding agent — running tests, git, builds. Add it, but make a human approve each command.",
+    driver:[
+      "Add the `confirm()` helper and the `run_bash` tool.",
+      "It prints `[y/N]` and only runs on `y`; a denial is returned as text so the model adapts.",
+      "Output is truncated to 4000 chars — an `npm install` would blow the context otherwise.",
+    ],
+    snips:[{id:"s6", file:"agent/tools.mjs"}],
+    done:'"Run the tests" → you get a [y/N] prompt → press y → the agent reacts to the output. Press n once and watch it change course.' },
+
+  { id:"s7", n:7, title:"The system prompt", time:"8 min", milestone:"M6 · Shape its judgment", star:true,
+    nav:"Stop editing code — edit the agent's brain. The same model behaves completely differently based on these words. Highest-leverage file in the project.",
+    driver:[
+      "In `agent.mjs`, load the system message from `../system-prompt.md` instead of a hard-coded string.",
+      "Open `system-prompt.md` on the shared screen and edit it live: explore before editing, prefer edit_file, run tests to verify, stop when done.",
+      "Experiment: run a problem twice — once with a one-line prompt, once with your crafted one — and compare behaviour.",
+    ],
+    snips:[{id:"s7", file:"agent/agent.mjs"}],
+    done:"The same model visibly changes habits when you change the prompt. That gap is the whole lesson." },
+
+  { id:"s8", n:8, title:"Polish (pick 1–2)", time:"6 min", milestone:"Polish",
+    nav:"It works — now make it feel real. Grab whatever the room finds interesting; these are independent.",
+    driver:[
+      "A — wrap the inner `while (true)` in a step counter so it can't loop forever.",
+      "C — dim the tool-log lines so a human can follow along.",
+      "D — add a grep tool so it can find code without reading every file.",
+    ],
+    snips:[
+      {id:"s8a", file:"agent/agent.mjs", cap:"A — step limit:"},
+      {id:"s8b", file:"agent/agent.mjs", cap:"C — pretty tool log:"},
+      {id:"s8c", file:"agent/tools.mjs", cap:"D — grep tool:"},
+    ],
+    menu:true,
+    done:"The agent is a little nicer to use than it was six minutes ago. That's it." },
+
+  { id:"s9", n:9, title:"Boss fight", time:"10 min", milestone:"M7 · Unleash it", star:true,
+    nav:"Point the thing you just built at a broken repo it has never seen, and drive it to green. If it does something dumb — fix the PROMPT, not the code, and re-run.",
+    driver:[
+      "Copy a problem out to a scratch dir so the agent can freely edit it.",
+      "See it fail first — that failing test is the target.",
+      "Run your agent from inside that folder, then give it the task (second box).",
+      "Narrate as a group: does it explore? run tests? recover from errors? stop when green?",
+    ],
+    snips:[
+      {id:"boss", file:"terminal"},
+      {id:"bosstask", file:"type this to the agent", cap:"The task:"},
+    ],
+    done:"`node --test` prints all green — and the agent that got it there did not exist an hour ago." },
 ];
 
-document.getElementById("stations").innerHTML = stations.map(s=>`
-  <div class="card${s.star?' star':''}">
-    <span class="time">${s.time}</span>
-    <a class="title" href="../stations/${s.file}.md">
-      <span class="num">${String(s.n).padStart(2,'0')}</span> ${s.t}${s.star?' ⭐':''}
-    </a>
-    <p>${s.goal}</p>
-    <div class="done"><b>done when</b> · ${s.done}</div>
-  </div>`).join("");
-document.getElementById("problems").innerHTML = problems.map(p=>`
-  <div class="prob"><h3>${p.t}</h3><p>${p.d}</p></div>`).join("");
-document.getElementById("timing").innerHTML = timing.map(r=>`
-  <tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+// ---- render snippets from the plain-text script tags ----
+const snipText = {};
+document.querySelectorAll('script[data-snippet]').forEach(s => {
+  snipText[s.dataset.snippet] = s.textContent.replace(/^\n/, '').replace(/\s+$/,'');
+});
+// inject the real repo url
+const cloneReady = REPO_URL && REPO_URL !== "REPLACE_ME";
+snipText.setup = snipText.setup.replace('REPO_URL_PLACEHOLDER',
+  cloneReady ? REPO_URL : '<your-repo-url>');
+if (!cloneReady) document.getElementById('repoBanner').style.display = 'block';
+
+// fill the two static code blocks (setup)
+document.querySelectorAll('pre[data-code]').forEach(pre => { pre.textContent = snipText[pre.dataset.code]; });
+
+// ---- build the steps ----
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const md = s => esc(s).replace(/`([^`]+)`/g,'<code class="inl">$1</code>');
+function codeBlock(snip){
+  const cap = snip.cap ? `<p class="caption">${esc(snip.cap)}</p>` : '';
+  return `${cap}<div class="codewrap"><div class="codebar">
+    <span class="file">${snip.file.includes('.') ? '<b>'+esc(snip.file)+'</b>' : esc(snip.file)}</span>
+    <button class="copy" data-snip="${snip.id}">Copy</button></div>
+    <pre class="code">${esc(snipText[snip.id])}</pre></div>`;
+}
+document.getElementById('steps').innerHTML = STEPS.map(st => `
+  <section class="step" id="${st.id}">
+    <div class="stephead">
+      <span class="chip${st.star?' star':''}">${esc(st.milestone)}${st.star?' ⭐':''}</span>
+      <span class="chip time">${st.time}</span>
+      <h2><span class="num">${String(st.n).padStart(2,'0')}</span> · ${esc(st.title)}</h2>
+    </div>
+    <div class="role nav-say"><div class="lbl">Navigator says</div>
+      <div class="body"><p>${md(st.nav)}</p></div></div>
+    <div class="role drv-do"><div class="lbl">Driver does</div>
+      <div class="body"><ol>${st.driver.map(d=>`<li>${md(d)}</li>`).join('')}</ol></div></div>
+    ${st.menu?'<p class="menu-note">Independent — pick whichever the room likes:</p>':''}
+    ${st.snips.map(codeBlock).join('')}
+    <div class="done"><b>✓ Done when</b> — ${md(st.done)}</div>
+  </section>`).join('');
+
+// ---- sidebar (grouped by milestone) ----
+const tocItems = [
+  {href:'#setup', label:'Setup', group:'Start'},
+  {href:'#model', label:'Mental model', group:'Start'},
+  ...STEPS.map(s=>({href:'#'+s.id, label:s.title, n:s.n, group:s.milestone, star:s.star})),
+];
+const nav = document.getElementById('toc');
+let lastGroup = '';
+tocItems.forEach(it=>{
+  if(it.group !== lastGroup){
+    const g = document.createElement('div'); g.className='mgroup'; g.textContent=it.group;
+    nav.appendChild(g); lastGroup = it.group;
+  }
+  const a = document.createElement('a'); a.href = it.href;
+  a.innerHTML = (it.n?`<span class="n">${String(it.n).padStart(2,'0')}</span>`:'') + esc(it.label) + (it.star?' ⭐':'');
+  nav.appendChild(a);
+});
+
+// ---- copy buttons ----
+document.addEventListener('click', e=>{
+  const btn = e.target.closest('.copy'); if(!btn) return;
+  const text = snipText[btn.dataset.snip] || '';
+  const done = ()=>{ btn.textContent='Copied ✓'; btn.classList.add('done');
+    setTimeout(()=>{ btn.textContent='Copy'; btn.classList.remove('done'); },1400); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done));
+  } else fallbackCopy(text, done);
+});
+function fallbackCopy(text, cb){
+  const ta=document.createElement('textarea'); ta.value=text;
+  ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta);
+  ta.select(); try{ document.execCommand('copy'); }catch(_){}
+  document.body.removeChild(ta); cb();
+}
+
+// ---- scrollspy ----
+const links = [...nav.querySelectorAll('a')];
+const byHash = Object.fromEntries(links.map(a=>[a.getAttribute('href'), a]));
+const spy = new IntersectionObserver(entries=>{
+  entries.forEach(en=>{
+    if(en.isIntersecting){
+      links.forEach(a=>a.classList.remove('active'));
+      const a = byHash['#'+en.target.id]; if(a) a.classList.add('active');
+    }
+  });
+}, {rootMargin:'-15% 0px -70% 0px', threshold:0});
+document.querySelectorAll('section.step').forEach(s=>spy.observe(s));
 </script>
 </body>
 </html>
