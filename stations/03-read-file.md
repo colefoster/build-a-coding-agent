@@ -70,7 +70,53 @@ async function runTurn(messages) {
 }
 ```
 
-Call `runTurn(messages)` from your REPL instead of the bare `callModel`.
+### c) Rewire the REPL
+
+**Delete Station 2's `callModel` line and its `assistant` push** — `runTurn` does
+both now — and call `runTurn` instead. If you paste instead of replace, you get a
+double model call and `agent › undefined`. Here is the **complete `agent.mjs`**
+after this step (safe to paste over the whole file):
+
+```js
+import { callModel } from './model.mjs'
+import { createInterface } from 'node:readline/promises'
+import { tools, byName } from './tools.mjs'
+
+const rl = createInterface({ input: process.stdin, output: process.stdout })
+const messages = [
+  { role: 'system', content: 'You are a helpful coding agent. Use tools to complete tasks.' },
+]
+
+async function runTurn(messages) {
+  while (true) {
+    const reply = await callModel(messages, tools)
+    messages.push({ role: 'assistant', content: reply.text, tool_calls: reply.toolCalls })
+
+    if (reply.toolCalls.length === 0) return reply.text
+
+    for (const call of reply.toolCalls) {
+      const tool = byName[call.name]
+      let result
+      try {
+        result = await tool.run(call.arguments)
+      } catch (err) {
+        result = `ERROR: ${err.message}`
+      }
+      console.log(`  ⚙ ${call.name}(${JSON.stringify(call.arguments)})`)
+      messages.push({ role: 'tool', tool_call_id: call.id, content: String(result) })
+    }
+  }
+}
+
+while (true) {
+  const input = await rl.question('\nyou › ')
+  if (input === 'exit') break
+  messages.push({ role: 'user', content: input })
+  const answer = await runTurn(messages)
+  console.log(`\nagent › ${answer}`)
+}
+rl.close()
+```
 
 ## Done when
 

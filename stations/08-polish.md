@@ -7,18 +7,24 @@ most interesting — these are independent, grab-bag style.
 
 ### A. A safety rail: max steps
 Right now the inner loop is `while (true)`. If the model gets stuck in a tool
-loop, it runs forever (and burns the subscription). Cap it:
+loop, it runs forever (and burns the subscription). Cap it — and **`return`** the
+message (don't `console.log` it) so the REPL prints it like any other answer:
 
 ```js
-for (let step = 0; step < 25; step++) { /* ...the loop body... */ }
-console.log('⚠ hit step limit')
+async function runTurn(messages) {
+  for (let step = 0; step < 25; step++) {
+    // ...the existing loop body (callModel, push, tool calls)...
+  }
+  return '⚠ hit step limit'
+}
 ```
 
-### B. Streaming text (feels 10× faster)
-`model.mjs` also exports nothing streamed today — but you can switch it to the
-SDK's `streamSimple` and print `text_delta` events as they arrive. Ask a
-facilitator for the 6-line swap, or just talk through why streaming matters for
-UX even though the total time is identical.
+### B. Streaming text (discussion only — don't edit `model.mjs`)
+Real agents stream tokens as they arrive (Pi's SDK exposes `streamSimple` for
+this). We keep `model.mjs` a black box today, so **don't wire it up live** —
+instead talk through *why* streaming matters for UX even though the total time is
+identical, and where it'd plug in. (Facilitators: the swap lives in
+`model.mjs`'s comments if someone really wants to see it after.)
 
 ### C. Pretty tool output
 Make the `⚙ tool(...)` lines readable: dim them, show a ✓/✗, truncate long args.

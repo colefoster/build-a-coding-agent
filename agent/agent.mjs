@@ -13,13 +13,12 @@ import { callModel } from './model.mjs'
 
 // ── STATION 1: prove the connection ──────────────────────────────────────
 // Delete this block once Station 2 is working.
-const reply = await callModel(
-  [
-    { role: 'system', content: 'You are a terse assistant.' },
-    { role: 'user', content: 'In one sentence: what is a coding agent?' },
-  ],
-  [],
-)
+const messages = [
+  { role: 'system', content: 'You are a terse assistant.' },
+  { role: 'user', content: 'In one sentence: what is a coding agent?' },
+]
+
+const reply = await callModel(messages, [])   // no tools yet
 console.log(reply.text)
 
 // ── STATION 2: the conversation loop ─────────────────────────────────────

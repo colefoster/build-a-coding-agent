@@ -48,11 +48,15 @@ build everything else together.
 | **`problems/`** | Test codebases to unleash the finished agent on. |
 | **`FACILITATOR.md`** | Cole's run-of-show + timing. |
 
-## The plan (60 min)
+## The plan (~75 min full, or a 60-min compressed path)
 
 1. **Intro** (5m) — the loop, above.
-2. **Stations 1–8** (40m) — build the REPL, then tools, then the prompt.
+2. **Stations 1–8** (~53m) — build the REPL, then tools, then the prompt.
 3. **Boss fight** (10m) — point it at a `problems/` repo and watch it work.
 4. **Wrap** (5m) — what would we add next?
+
+Only have 60 minutes? See the **hard 60-minute path** in
+[`FACILITATOR.md`](FACILITATOR.md) — merge Stations 4+5, timebox 7, skip 8, and
+protect the boss fight.
 
 Start at [`stations/00-intro.md`](stations/00-intro.md).
