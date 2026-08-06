@@ -163,6 +163,9 @@
   </nav>
 
   <main>
+    <!-- Turn-timer header disabled for now. Uncomment this block to re-enable
+         (the JS is guarded and no-ops while it's absent). -->
+    <!--
     <div class="ttbar" id="ttbar">
       <div class="tt-ring" id="ttToggle" title="Start / pause">
         <svg viewBox="0 0 100 100">
@@ -189,6 +192,7 @@
         <div class="tt-step-goal" id="ttStepGoal"></div>
       </div>
     </div>
+    -->
 
     <header class="hero">
       <h1>Build a Coding Agent</h1>
@@ -854,6 +858,7 @@ STEPS.forEach(s => { STEP_INFO[s.id] = { t:`Step ${s.n} · ${s.title}`, g:s.nav.
 
 const $ = id => document.getElementById(id);
 function ttUpdateStep(id){
+  if(!$('ttbar')) return;                 // header disabled
   const info = STEP_INFO[id]; if(!info) return;
   $('ttStepTitle').textContent = info.t;
   $('ttStepGoal').textContent = info.g;
@@ -906,22 +911,24 @@ function mNext(beep){ if(beep) mBeep(); if(mNames.length) mIdx=(mIdx+1)%mNames.l
 function mSetMin(v){ const n=Math.max(1,Math.min(60,parseInt(v,10)||5)); mTurn=n*60; if(!mRun) mLeft=mTurn; mRenderTime(); LS('mob.min',String(n)); }
 function mSetNames(v){ mNames=v.split(',').map(s=>s.trim()).filter(Boolean); mIdx=0; mRenderWho(); LS('mob.names',v); }
 
-$('ttToggle').onclick = mStart;   // click the ring to start/pause, like mobti.me
-$('ttStart').onclick  = mStart;
-$('ttReset').onclick  = mReset;
-$('ttSkip').onclick   = ()=>mNext(false);
-$('ttMin').oninput    = e=>mSetMin(e.target.value);
-$('ttNames').oninput  = e=>mSetNames(e.target.value);
-// don't let clicks on the inputs bubble up to the ring toggle
-['ttMin','ttNames'].forEach(id=>$(id).onclick=e=>e.stopPropagation());
+if($('ttbar')){   // only wire up the timer when the header is present
+  $('ttToggle').onclick = mStart;   // click the ring to start/pause, like mobti.me
+  $('ttStart').onclick  = mStart;
+  $('ttReset').onclick  = mReset;
+  $('ttSkip').onclick   = ()=>mNext(false);
+  $('ttMin').oninput    = e=>mSetMin(e.target.value);
+  $('ttNames').oninput  = e=>mSetNames(e.target.value);
+  // don't let clicks on the inputs bubble up to the ring toggle
+  ['ttMin','ttNames'].forEach(id=>$(id).onclick=e=>e.stopPropagation());
 
-$('ttArc').style.strokeDasharray = String(TT_C);
-const savedMin = LS('mob.min'); if(savedMin){ $('ttMin').value=savedMin; }
-const savedNames = LS('mob.names'); if(savedNames){ $('ttNames').value=savedNames; }
-mSetMin($('ttMin').value);
-mSetNames($('ttNames').value);
-mRenderTime();
-ttUpdateStep('setup');
+  $('ttArc').style.strokeDasharray = String(TT_C);
+  const savedMin = LS('mob.min'); if(savedMin){ $('ttMin').value=savedMin; }
+  const savedNames = LS('mob.names'); if(savedNames){ $('ttNames').value=savedNames; }
+  mSetMin($('ttMin').value);
+  mSetNames($('ttNames').value);
+  mRenderTime();
+  ttUpdateStep('setup');
+}
 </script>
 </body>
 </html>
