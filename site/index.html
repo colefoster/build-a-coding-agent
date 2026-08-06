@@ -12,11 +12,6 @@
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
     --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
-  @media (prefers-color-scheme:light){
-    :root{--bg:#f6f8fa;--panel:#fff;--panel2:#eef2f7;--ink:#1b2430;--muted:#5a6672;
-      --line:#e2e8f0;--accent:#3b5bff;--accent2:#12a45a;--warn:#9a6a12;--star:#c99700;
-      --code:#0d1220;--nav:#fbfcfe;}
-  }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
@@ -79,7 +74,6 @@
   .copy.done{color:var(--accent2);border-color:var(--accent2)}
   pre.code{margin:0;padding:.9rem 1rem;overflow-x:auto;font-family:var(--mono);
     font-size:.8rem;line-height:1.5;color:#d6deeb;tab-size:2}
-  @media (prefers-color-scheme:light){pre.code{color:#dbe3f0}}
   .caption{font-size:.82rem;color:var(--muted);margin:.9rem 0 -.4rem}
   .done{margin-top:1rem;padding:.6rem .9rem;border-radius:9px;
     background:color-mix(in srgb,var(--accent2) 10%,transparent);
