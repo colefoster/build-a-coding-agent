@@ -56,6 +56,16 @@
   .steps li{margin:.4rem 0;color:var(--muted);padding-left:.15rem}
   .steps li::marker{color:var(--accent);font-weight:700}
   .steps li strong,.steps li b{color:var(--ink)}
+  details.ll{margin:.5rem 0 .3rem;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+  details.ll>summary{cursor:pointer;padding:.5rem .8rem;font-size:.82rem;font-weight:600;
+    color:var(--muted);list-style:none;user-select:none}
+  details.ll>summary::-webkit-details-marker{display:none}
+  details.ll>summary::before{content:'▸';color:var(--accent);display:inline-block;
+    width:1.1em;transition:transform .12s}
+  details.ll[open]>summary::before{transform:rotate(90deg)}
+  details.ll ul{margin:0 0 .6rem;padding:0 1rem 0 2.2rem}
+  details.ll li{margin:.4rem 0;font-size:.85rem;color:var(--muted);line-height:1.55}
+  details.ll li::marker{color:var(--line)}
   code.inl{font-family:var(--mono);font-size:.85em;background:var(--panel2);
     padding:.08rem .35rem;border-radius:5px}
   .codewrap{margin:1rem 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--code)}
@@ -636,6 +646,52 @@ const STEPS = [
     done:"`node --test` passes." },
 ];
 
+// Exact operations per step — shown in a collapsed <details> as a fallback.
+const LOWLEVEL = {
+  s1:[
+    "No code to write — the starting `agent/agent.mjs` already contains the block.",
+    "Run `node agent.mjs`; expect a one-line reply.",
+  ],
+  s2:[
+    "Add `import { createInterface } from 'node:readline/promises'`.",
+    "Create `rl` from stdin/stdout; keep `messages = [ system ]` outside the loop.",
+    "`while (true)`: read a line, break on `exit`, push `{ role:'user', content }`, call `callModel(messages, [])`, push `{ role:'assistant', content: reply.text }`, print.",
+    "`rl.close()` after the loop.",
+  ],
+  s3:[
+    "New `agent/tools.mjs`: `import { readFile }`; export `tools` with one `read_file` object (name, description, `parameters` JSON schema with `path`, `run: ({path}) => readFile(path,'utf8')`); export `byName = Object.fromEntries(tools.map(t => [t.name, t]))`.",
+    "In `agent.mjs`: `import { tools, byName } from './tools.mjs'`.",
+    "Add `async function runTurn(messages)` with an inner `while (true)`: call `callModel(messages, tools)`; push `{ role:'assistant', content: reply.text, tool_calls: reply.toolCalls }`; if `reply.toolCalls.length === 0` return the text; else run each `byName[call.name].run(call.arguments)` in try/catch and push `{ role:'tool', tool_call_id: call.id, content: String(result) }`.",
+    "Delete Step 2's `callModel` line and its `assistant` push; instead `const answer = await runTurn(messages)` then print it.",
+  ],
+  s4:[
+    "Widen the import at the top of `tools.mjs` to `{ readFile, writeFile, readdir }`.",
+    "Add `list_files` (`readdir` with `{ withFileTypes: true }`) and `write_file` (`writeFile`) objects inside the `tools` array.",
+  ],
+  s5:[
+    "Add `edit_file` to the `tools` array: read the file, `count = before.split(old).length - 1`, throw if `count === 0` or `count > 1`, else write `before.replace(old, new)`.",
+  ],
+  s6:[
+    "Top of `tools.mjs`: import `execFile`, `promisify`, `createInterface`; `const exec = promisify(execFile)`; add a `confirm(question)` helper that returns `answer === 'y'`.",
+    "In the `tools` array: `run_bash` — `confirm('[y/N]')`; if no, return `'DENIED'`; else `exec('bash', ['-c', command], { timeout: 30000 })` and return `(stdout + stderr).slice(0, 4000)`.",
+  ],
+  s7:[
+    "In `agent.mjs`: `const systemPrompt = await readFile(new URL('../system-prompt.md', import.meta.url), 'utf8')`; `messages = [{ role:'system', content: systemPrompt }]`.",
+    "Edit `system-prompt.md` and re-run.",
+  ],
+  s8:[
+    "A: change `runTurn`'s `while (true)` to `for (let step = 0; step < 25; step++)`, then `return '⚠ hit step limit'` after the loop.",
+    "C: wrap the tool-log line in an ANSI dim helper.",
+    "D: add a `grep` tool that shells out to `grep -rn`.",
+  ],
+  s9:[
+    "`cp -r problems/01-fix-the-bug /tmp/boss && cd /tmp/boss`.",
+    "`node --test` — confirm it fails (that is the target).",
+    "`node ~/build-a-coding-agent/agent/agent.mjs` from inside `/tmp/boss`.",
+    "Give it the task, then `node --test` should pass.",
+  ],
+};
+
 // ---- render snippets from the plain-text script tags ----
 const snipText = {};
 document.querySelectorAll('script[data-snippet]').forEach(s => {
@@ -669,6 +725,7 @@ document.getElementById('steps').innerHTML = STEPS.map(st => `
     </div>
     <p class="intent">${md(st.nav)}</p>
     <ol class="steps">${st.driver.map(d=>`<li>${md(d)}</li>`).join('')}</ol>
+    ${(LOWLEVEL[st.id]&&LOWLEVEL[st.id].length)?`<details class="ll"><summary>Exact operations</summary><ul>${LOWLEVEL[st.id].map(x=>`<li>${md(x)}</li>`).join('')}</ul></details>`:''}
     ${st.menu?'<p class="menu-note">Independent — pick one or two:</p>':''}
     ${st.snips.map(codeBlock).join('')}
     <div class="done"><b>✓ Done when</b> — ${md(st.done)}</div>
