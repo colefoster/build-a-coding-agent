@@ -66,6 +66,14 @@
   details.ll ul{margin:0 0 .6rem;padding:0 1rem 0 2.2rem}
   details.ll li{margin:.4rem 0;font-size:.85rem;color:var(--muted);line-height:1.55}
   details.ll li::marker{color:var(--line)}
+  details.reveal{margin:.4rem 0 .2rem}
+  details.reveal>summary{cursor:pointer;font-size:.78rem;font-weight:600;color:var(--muted);
+    list-style:none;user-select:none;display:inline-block;padding:.2rem 0}
+  details.reveal>summary::-webkit-details-marker{display:none}
+  details.reveal>summary::before{content:'▸';color:var(--accent2);margin-right:.4rem;display:inline-block}
+  details.reveal[open]>summary::before{transform:rotate(90deg)}
+  details.reveal>summary:hover{color:var(--ink)}
+  details.reveal .codewrap{margin-top:.4rem}
   code.inl{font-family:var(--mono);font-size:.85em;background:var(--panel2);
     padding:.08rem .35rem;border-radius:5px}
   .codewrap{margin:1rem 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--code)}
@@ -196,7 +204,8 @@
 
     <header class="hero">
       <h1>Build a Coding Agent</h1>
-      <p>Build a coding agent step by step. Each step names the file to change and the code to paste.</p>
+      <p>Build a coding agent step by step. Each step gives you the structure and comments
+      marking what to write; fill in the logic, and reveal the finished code if you get stuck.</p>
     </header>
 
     <div class="idea">
@@ -599,6 +608,118 @@ The tests in this folder are failing. Run `node --test`, read the code,
 find the bug, fix it with edit_file, and run the tests again until they pass.
 </script>
 
+<!-- ── scaffolds: structure given, logic left to the driver ── -->
+
+<script type="text/plain" data-snippet="s2scaf">
+import { callModel } from './model.mjs'
+import { createInterface } from 'node:readline/promises'
+
+const rl = createInterface({ input: process.stdin, output: process.stdout })
+const messages = [
+  { role: 'system', content: 'You are a helpful coding assistant.' },
+]
+
+while (true) {
+  const input = await rl.question('\nyou › ')
+  if (input === 'exit') break
+
+  // YOU:
+  // 1. push the user's line onto `messages`  ->  { role: 'user', content: input }
+  // 2. call the model:  const reply = await callModel(messages, [])
+  // 3. push the reply    ->  { role: 'assistant', content: reply.text }
+  // 4. print reply.text
+}
+rl.close()
+</script>
+
+<script type="text/plain" data-snippet="s3bscaf">
+import { tools, byName } from './tools.mjs'
+
+async function runTurn(messages) {
+  while (true) {
+    const reply = await callModel(messages, tools)
+    messages.push({ role: 'assistant', content: reply.text, tool_calls: reply.toolCalls })
+
+    // YOU — the core of the agent:
+    // • if reply.toolCalls is empty, the model is done talking to tools -> return reply.text
+    // • otherwise, for each call of reply.toolCalls:
+    //     - find the tool:  byName[call.name]
+    //     - run it:  await tool.run(call.arguments)   (try/catch; on error use the message text)
+    //     - push the result:  { role: 'tool', tool_call_id: call.id, content: String(result) }
+    // • then let the loop run again so the model sees the results
+  }
+}
+</script>
+
+<script type="text/plain" data-snippet="s4scaf">
+{
+  name: 'list_files',
+  description: 'List files and folders in a directory (default: current dir).',
+  parameters: {
+    type: 'object',
+    properties: { dir: { type: 'string', description: 'Directory path' } },
+  },
+  run: async ({ dir = '.' }) => {
+    // YOU: return the entries in `dir`, one per line.
+    // hint: readdir(dir, { withFileTypes: true }); mark folders with a trailing '/'.
+  },
+},
+{
+  name: 'write_file',
+  description: 'Write (or overwrite) a text file with the given content.',
+  parameters: {
+    type: 'object',
+    properties: { path: { type: 'string' }, content: { type: 'string' } },
+    required: ['path', 'content'],
+  },
+  run: async ({ path, content }) => {
+    // YOU: write `content` to `path`, then return a short confirmation string.
+  },
+},
+</script>
+
+<script type="text/plain" data-snippet="s5scaf">
+{
+  name: 'edit_file',
+  description:
+    'Replace an exact string in a file with a new string. ' +
+    'The old string must appear EXACTLY ONCE. Prefer this over write_file for edits.',
+  parameters: {
+    type: 'object',
+    properties: {
+      path: { type: 'string' },
+      old: { type: 'string', description: 'Exact text to find (must be unique)' },
+      new: { type: 'string', description: 'Text to replace it with' },
+    },
+    required: ['path', 'old', 'new'],
+  },
+  run: async ({ path, old, new: replacement }) => {
+    // YOU:
+    // 1. read the file
+    // 2. count how many times `old` appears — throw if 0 (not found) or > 1 (not unique)
+    // 3. replace the one occurrence, write the file back, return a confirmation
+  },
+},
+</script>
+
+<script type="text/plain" data-snippet="s6scaf">
+{
+  name: 'run_bash',
+  description: 'Run a shell command in the current directory and return stdout+stderr.',
+  parameters: {
+    type: 'object',
+    properties: { command: { type: 'string' } },
+    required: ['command'],
+  },
+  run: async ({ command }) => {
+    // YOU:
+    // 1. await confirm(...) showing the command; if not approved, return 'DENIED by user.'
+    // 2. otherwise run it:  await exec('bash', ['-c', command], { timeout: 30_000 })
+    // 3. return (stdout + stderr) truncated to ~4000 chars; on error, return the exit info
+  },
+},
+</script>
+
 <!-- ───────────── page data + render ───────────── -->
 <script>
 // ⬇⬇⬇  SET THIS after you push the repo, so the clone command is real  ⬇⬇⬇
@@ -622,7 +743,7 @@ const STEPS = [
       "Seed `messages` with one system message; push each user and assistant turn.",
       "Pass `[]` for tools.",
     ],
-    snips:[{id:"s2", file:"agent/agent.mjs", cap:"Replace the file body with:"}],
+    snips:[{id:"s2", scaf:"s2scaf", file:"agent/agent.mjs", cap:"Fill in the loop body (reveal the answer if stuck):"}],
     done:'Follow-up questions work: "my name is Sam", then "what is my name?" returns Sam.' },
 
   { id:"s3", n:3, title:"First tool: read_file", time:"10 min", milestone:"M3 · Tool loop", star:true,
@@ -635,9 +756,9 @@ const STEPS = [
       "Snippet C is the complete `agent.mjs` for this step if you prefer to paste the whole file.",
     ],
     snips:[
-      {id:"s3a", file:"agent/tools.mjs", cap:"A — new file:"},
-      {id:"s3b", file:"agent/agent.mjs", cap:"B — the inner loop:"},
-      {id:"s3full", file:"agent/agent.mjs", cap:"C — the complete file for this step:"},
+      {id:"s3a", file:"agent/tools.mjs", cap:"A — new file (worked example — the pattern every later tool copies):"},
+      {id:"s3b", scaf:"s3bscaf", file:"agent/agent.mjs", cap:"B — the inner loop (fill in the core):"},
+      {id:"s3full", file:"agent/agent.mjs", cap:"C — stuck? the complete file for this step:"},
     ],
     done:'Ask "what is in README.md?" — the model calls read_file and answers from the contents.' },
 
@@ -649,7 +770,7 @@ const STEPS = [
     ],
     snips:[
       {id:"s4imp", file:"agent/tools.mjs", cap:"A — top of file:"},
-      {id:"s4", file:"agent/tools.mjs", cap:"B — inside the tools array:"},
+      {id:"s4", scaf:"s4scaf", file:"agent/tools.mjs", cap:"B — inside the tools array (fill in each run):"},
     ],
     done:"It lists the directory on request and creates a file with write_file." },
 
@@ -659,7 +780,7 @@ const STEPS = [
       "Add the `edit_file` object to the `tools` array.",
       "It is strict: it errors if the target text is not unique, and the model recovers from that error.",
     ],
-    snips:[{id:"s5", file:"agent/tools.mjs"}],
+    snips:[{id:"s5", scaf:"s5scaf", file:"agent/tools.mjs", cap:"Fill in the run body:"}],
     done:"It edits a single line with edit_file, and the unique-match guard rejects an ambiguous edit." },
 
   { id:"s6", n:6, title:"run_bash + approval gate", time:"7 min", milestone:"M5 · Shell access",
@@ -671,7 +792,7 @@ const STEPS = [
     ],
     snips:[
       {id:"s6top", file:"agent/tools.mjs", cap:"A — top of file:"},
-      {id:"s6", file:"agent/tools.mjs", cap:"B — inside the tools array:"},
+      {id:"s6", scaf:"s6scaf", file:"agent/tools.mjs", cap:"B — inside the tools array (fill in the run):"},
     ],
     done:'"Run the tests" produces a [y/N] prompt; on y the agent uses the output, on n it changes approach.' },
 
@@ -778,12 +899,21 @@ document.querySelectorAll('pre[data-code]').forEach(pre => { pre.textContent = s
 // ---- build the steps ----
 const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const md = s => esc(s).replace(/`([^`]+)`/g,'<code class="inl">$1</code>');
+function rawBlock(id, file){
+  const fileLbl = file.includes('.') ? '<b>'+esc(file)+'</b>' : esc(file);
+  return `<div class="codewrap"><div class="codebar">
+    <span class="file">${fileLbl}</span>
+    <button class="copy" data-snip="${id}">Copy</button></div>
+    <pre class="code">${esc(snipText[id])}</pre></div>`;
+}
 function codeBlock(snip){
   const cap = snip.cap ? `<p class="caption">${esc(snip.cap)}</p>` : '';
-  return `${cap}<div class="codewrap"><div class="codebar">
-    <span class="file">${snip.file.includes('.') ? '<b>'+esc(snip.file)+'</b>' : esc(snip.file)}</span>
-    <button class="copy" data-snip="${snip.id}">Copy</button></div>
-    <pre class="code">${esc(snipText[snip.id])}</pre></div>`;
+  const visible = snip.scaf || snip.id;
+  let html = cap + rawBlock(visible, snip.file);
+  if(snip.scaf){
+    html += `<details class="reveal"><summary>Reveal filled-in code</summary>${rawBlock(snip.id, snip.file)}</details>`;
+  }
+  return html;
 }
 document.getElementById('steps').innerHTML = STEPS.map(st => `
   <section class="step" id="${st.id}">
