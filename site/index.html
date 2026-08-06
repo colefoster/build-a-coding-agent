@@ -74,6 +74,24 @@
   details.reveal[open]>summary::before{transform:rotate(90deg)}
   details.reveal>summary:hover{color:var(--ink)}
   details.reveal .codewrap{margin-top:.4rem}
+  details.help{margin:.5rem 0 .3rem;border:1px solid var(--line);border-radius:9px;background:var(--panel)}
+  details.help>summary{cursor:pointer;padding:.5rem .8rem;font-size:.82rem;font-weight:600;
+    color:var(--accent);list-style:none;user-select:none}
+  details.help>summary::-webkit-details-marker{display:none}
+  details.help>summary::before{content:'▸';color:var(--accent);margin-right:.5rem;display:inline-block}
+  details.help[open]>summary::before{transform:rotate(90deg)}
+  .help-body{padding:.1rem .9rem .7rem}
+  .help-row{display:flex;gap:.8rem;margin:.55rem 0;font-size:.85rem}
+  .help-k{flex:none;width:70px;color:var(--muted);font-size:.66rem;font-weight:700;
+    text-transform:uppercase;letter-spacing:.08em;padding-top:.2rem}
+  .help-row ul{margin:0;padding-left:1rem;list-style:none}
+  .help-row li{margin:.24rem 0;color:var(--muted);position:relative}
+  .help-row li::before{content:'·';position:absolute;left:-.8rem;color:var(--accent)}
+  .help-row p{margin:0;color:var(--muted);line-height:1.5}
+  .help-row a{color:var(--accent);text-decoration:none;
+    border-bottom:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+  .help-row a:hover{border-bottom-color:var(--accent)}
+  .help-row .role{color:var(--muted)}
   code.inl{font-family:var(--mono);font-size:.85em;background:var(--panel2);
     padding:.08rem .35rem;border-radius:5px}
   .codewrap{margin:1rem 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--code)}
@@ -448,6 +466,83 @@ const LOWLEVEL = {
   ],
 };
 
+// Orientation for people who don't know where to start: files, the shape of
+// what to write (not the code), and links to the relevant docs / worked example.
+const HELP = {
+  s2:{
+    files:[{p:"agent/agent.mjs", r:"the only file you edit"}],
+    shape:"`messages` is an array of `{ role, content }` objects (roles: 'system', 'user', 'assistant'). Each turn: add the user's line, call `callModel(messages, [])`, add the reply, print it.",
+    refs:[
+      {t:"Node readline/promises — reading typed input", u:"https://nodejs.org/api/readline.html"},
+      {t:"The callModel contract (agent/model.mjs)", u:"../agent/model.mjs"},
+    ],
+  },
+  s3:{
+    files:[
+      {p:"agent/tools.mjs", r:"new file — your tool definitions"},
+      {p:"agent/agent.mjs", r:"edit — the loop that runs tools"},
+    ],
+    shape:"A tool is an object `{ name, description, parameters, run }`. `parameters` is a JSON Schema of the inputs; `run(args)` is the function you write. `callModel` now returns `{ text, toolCalls: [{ id, name, arguments }] }` — keep looping while `toolCalls` isn't empty.",
+    refs:[
+      {t:"JSON Schema — the parameters format", u:"https://json-schema.org/understanding-json-schema/"},
+      {t:"Node fs/promises — readFile", u:"https://nodejs.org/api/fs.html"},
+      {t:"Worked example: solution/tools.mjs", u:"../solution/tools.mjs"},
+    ],
+  },
+  s4:{
+    files:[{p:"agent/tools.mjs", r:"add two tools here"}],
+    shape:"Copy the `read_file` object's shape; change the name, description, `parameters`, and `run`. Use `readdir` to list a directory and `writeFile` to write one.",
+    refs:[
+      {t:"Node fs/promises — readdir, writeFile", u:"https://nodejs.org/api/fs.html"},
+      {t:"Worked example: solution/tools.mjs", u:"../solution/tools.mjs"},
+    ],
+  },
+  s5:{
+    files:[{p:"agent/tools.mjs", r:"add one tool here"}],
+    shape:"Same tool shape. In `run`: read the file, check the target text appears exactly once, then write it back. `throw new Error(...)` to signal failure — the loop feeds that back to the model.",
+    refs:[
+      {t:"MDN — String split() / replace()", u:"https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String"},
+      {t:"Node fs/promises — readFile, writeFile", u:"https://nodejs.org/api/fs.html"},
+    ],
+  },
+  s6:{
+    files:[{p:"agent/tools.mjs", r:"a helper + one tool here"}],
+    shape:"A tool whose `run` first `await`s a y/N prompt, then runs the command with `child_process`. Return a string either way (including 'DENIED' when refused).",
+    refs:[
+      {t:"Node child_process — execFile", u:"https://nodejs.org/api/child_process.html"},
+      {t:"Node readline/promises — the y/N prompt", u:"https://nodejs.org/api/readline.html"},
+    ],
+  },
+  s7:{
+    files:[
+      {p:"agent/agent.mjs", r:"load the prompt from a file"},
+      {p:"system-prompt.md", r:"edit — the agent's behaviour"},
+    ],
+    shape:"Read `system-prompt.md` with `fs` and pass its text as the `content` of the `system` message.",
+    refs:[
+      {t:"Node fs/promises — readFile", u:"https://nodejs.org/api/fs.html"},
+      {t:"The current prompt: system-prompt.md", u:"../system-prompt.md"},
+    ],
+  },
+  s8:{
+    files:[
+      {p:"agent/agent.mjs", r:"loop cap / log formatting"},
+      {p:"agent/tools.mjs", r:"a grep tool"},
+    ],
+    shape:"Small independent tweaks; each touches one spot.",
+    refs:[
+      {t:"Node child_process — for a grep tool", u:"https://nodejs.org/api/child_process.html"},
+    ],
+  },
+  s9:{
+    files:[{p:"problems/…", r:"pick one; copy it to a scratch dir the agent can edit"}],
+    shape:"Run the agent from inside the copied folder so its tools act on those files. `node --test` reports pass/fail.",
+    refs:[
+      {t:"Node test runner — node --test", u:"https://nodejs.org/api/test.html"},
+    ],
+  },
+};
+
 // ---- render snippets from the plain-text script tags ----
 const snipText = {};
 document.querySelectorAll('script[data-snippet]').forEach(s => {
@@ -465,6 +560,22 @@ document.querySelectorAll('pre[data-code]').forEach(pre => { pre.textContent = s
 // ---- build the steps ----
 const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const md = s => esc(s).replace(/`([^`]+)`/g,'<code class="inl">$1</code>');
+function helpBlock(id){
+  const h = HELP[id]; if(!h) return '';
+  const rows = [];
+  if(h.files && h.files.length){
+    rows.push(`<div class="help-row"><span class="help-k">Files</span><ul>${
+      h.files.map(f=>`<li><code class="inl">${esc(f.p)}</code> <span class="role">— ${esc(f.r)}</span></li>`).join('')}</ul></div>`);
+  }
+  if(h.shape){
+    rows.push(`<div class="help-row"><span class="help-k">Shape</span><p>${md(h.shape)}</p></div>`);
+  }
+  if(h.refs && h.refs.length){
+    rows.push(`<div class="help-row"><span class="help-k">Reference</span><ul>${
+      h.refs.map(r=>`<li><a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(r.t)}</a></li>`).join('')}</ul></div>`);
+  }
+  return `<details class="help"><summary>Where do I start?</summary><div class="help-body">${rows.join('')}</div></details>`;
+}
 document.getElementById('steps').innerHTML = STEPS.map(st => `
   <section class="step" id="${st.id}">
     <div class="stephead">
@@ -475,6 +586,7 @@ document.getElementById('steps').innerHTML = STEPS.map(st => `
     <p class="intent">${md(st.nav)}</p>
     <ol class="steps">${st.driver.map(d=>`<li>${md(d)}</li>`).join('')}</ol>
     ${st.menu?'<p class="menu-note">Independent — pick one or two:</p>':''}
+    ${helpBlock(st.id)}
     ${(LOWLEVEL[st.id]&&LOWLEVEL[st.id].length)?`<details class="ll"><summary>Stuck? Step-by-step detail</summary><ul>${LOWLEVEL[st.id].map(x=>`<li>${md(x)}</li>`).join('')}</ul></details>`:''}
     <div class="done"><b>✓ Done when</b> — ${md(st.done)}</div>
   </section>`).join('');
