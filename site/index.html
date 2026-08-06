@@ -111,38 +111,36 @@
 <body>
 <div class="layout">
   <nav id="toc">
-    <p class="brand">Build a Coding Agent<small>mob session · ~75 min · on Pi</small></p>
+    <p class="brand">Build a Coding Agent<small>~75 min · built on Pi</small></p>
   </nav>
 
   <main>
     <header class="hero">
       <h1>Build a Coding Agent</h1>
-      <p>A self-guided walkthrough. Drive from the top; rotate the keyboard each step.</p>
+      <p>Build a coding agent step by step. Each step names the file to change and the code to paste.</p>
     </header>
 
     <div class="idea">
-      <b>The whole idea:</b> a coding agent is a loop that asks a model what to do,
-      runs the tool it asked for, hands the result back, and repeats until it's done.
-      We build the loop, its tools, and its prompt. Pi gives us the one hard part —
-      talking to the model on the subscription.
+      A coding agent is a loop: it asks a model what to do, runs the tool the model
+      asks for, feeds the result back, and repeats until done. You build the loop,
+      the tools, and the system prompt. Pi handles talking to the model on the
+      subscription.
     </div>
 
     <div class="banner" id="repoBanner">
-      ⚠ Set <code>REPO_URL</code> near the bottom of this file
-      (<code>site/index.html</code>) so the clone command below is real. Right now it's a placeholder.
+      Set <code>REPO_URL</code> near the bottom of this file
+      (<code>site/index.html</code>) so the clone command below is real. It is currently a placeholder.
     </div>
 
     <!-- SETUP -->
     <section class="step" id="setup">
-      <div class="stephead"><span class="chip">Setup</span><h2>One machine, once</h2></div>
-      <div class="role drv-do"><div class="lbl">Do this before the mob arrives</div>
-        <div class="body"><p>Clone, install, and prove the model connection. If the last
-        command doesn't print <code class="inl">connection ok</code>, this machine isn't logged
-        into the Pi/Codex subscription — fix that first; everything depends on it.</p></div></div>
+      <div class="stephead"><span class="chip">Setup</span><h2>Once, before you start</h2></div>
+      <p class="intent">Clone, install, and confirm the model connection. If the last command
+      does not print <code class="inl">connection ok</code>, this machine is not logged into the
+      Pi/Codex subscription — fix that first.</p>
       <div class="codewrap"><div class="codebar"><span class="file">terminal</span>
         <button class="copy" data-snip="setup">Copy</button></div>
         <pre class="code" data-code="setup"></pre></div>
-      <p class="setup-note">Then keep this page open on the shared screen and walk the steps below.</p>
     </section>
 
     <!-- MODEL -->
@@ -200,20 +198,19 @@
           <path class="flow acc2" d="M410,230 L410,186" marker-end="url(#ahA2)"/>
           <text class="flab" x="422" y="212" text-anchor="start">loop again</text>
         </svg>
-        <p class="dcap">We build the <b>loop</b>, the <b>tools</b>, and the <b>system prompt</b>.
-        Pi gives us one call — <code>callModel(messages, tools)</code> → <code>{ text, toolCalls }</code></p>
+        <p class="dcap">You build the <b>loop</b>, the <b>tools</b>, and the <b>system prompt</b>.
+        Pi provides one call — <code>callModel(messages, tools)</code> → <code>{ text, toolCalls }</code></p>
       </div>
     </section>
 
     <div id="steps"></div>
 
     <footer>
-      <span class="pill">rotate the driver each step</span>
-      <span class="pill">model.mjs is the black box — never edit it</span>
+      <span class="pill">model.mjs is fixed — do not edit it</span>
       <span class="pill">stuck? paste from solution/</span>
-      <span class="pill">short on 60 min? merge stations 4+5, timebox 7 to 5 min, skip 8 — protect the boss fight</span>
-      <p style="margin-top:.8rem">Env knobs: <code class="inl">PI_THINKING=low</code> for snappier
-      turns while building, <code class="inl">medium</code> for the boss fight ·
+      <span class="pill">60-min cap: merge steps 4+5, timebox 7, skip 8</span>
+      <p style="margin-top:.8rem">Env: <code class="inl">PI_THINKING=low</code> for faster turns,
+      <code class="inl">medium</code> for the final run ·
       <code class="inl">PI_MODEL</code> / <code class="inl">PI_PROVIDER</code> to override.</p>
     </footer>
   </main>
@@ -530,113 +527,113 @@ const REPO_URL = "https://github.com/colefoster/build-a-coding-agent.git";
 // ⬆⬆⬆  e.g. "git@github.com:colefoster/build-a-coding-agent.git"
 
 const STEPS = [
-  { id:"s1", n:1, title:"Hello, model", time:"5 min", milestone:"M1 · Prove the pipe",
-    nav:"Get a single answer back so we know auth + subscription are live before we build anything.",
+  { id:"s1", n:1, title:"Hello, model", time:"5 min", milestone:"M1 · Model connection",
+    nav:"Send one message and print the reply. Confirms auth and the subscription work before building anything else.",
     driver:[
-      "The skeleton `agent/agent.mjs` already has this block — you don't even write it.",
-      "Run it and read the output.",
+      "The starting `agent/agent.mjs` already contains this block.",
+      "Run it and check the output.",
     ],
     snips:[{id:"s1", file:"agent/agent.mjs"},{id:"s1run", file:"terminal", cap:"Run it:"}],
-    done:"A one-sentence answer prints. The pipe works." },
+    done:"A one-sentence reply prints." },
 
-  { id:"s2", n:2, title:"The conversation loop", time:"5 min", milestone:"M2 · Make it a conversation",
-    nav:"Wrap the one-shot call in a loop so we can chat — and keep the messages array alive so it remembers.",
+  { id:"s2", n:2, title:"Conversation loop", time:"5 min", milestone:"M2 · Conversation loop",
+    nav:"Wrap the single call in a loop and keep the messages array between turns so context persists.",
     driver:[
-      "Replace the Station-1 block with a `while (true)` REPL.",
-      "Seed `messages` with one system message; push each user + assistant turn.",
-      "Still pass `[]` for tools — no tools yet.",
+      "Replace the Station 1 block with a `while (true)` read-eval-print loop.",
+      "Seed `messages` with one system message; push each user and assistant turn.",
+      "Pass `[]` for tools.",
     ],
-    snips:[{id:"s2", file:"agent/agent.mjs", cap:"Replace the whole file body with:"}],
-    done:'It holds a conversation. Say "my name is Sam", then ask "what\'s my name?" — it remembers.' },
+    snips:[{id:"s2", file:"agent/agent.mjs", cap:"Replace the file body with:"}],
+    done:'Follow-up questions work: "my name is Sam", then "what is my name?" returns Sam.' },
 
-  { id:"s3", n:3, title:"First tool: read_file", time:"10 min", milestone:"M3 · Give it hands", star:true,
-    nav:"Teach the loop the one move everything else is built on: when the model asks for a tool, run it, feed the result back, and let the model continue.",
+  { id:"s3", n:3, title:"First tool: read_file", time:"10 min", milestone:"M3 · Tool loop", star:true,
+    nav:"Add tool calling. When the model requests a tool, run it, return the result, and let the model continue.",
     driver:[
-      "Create a NEW file `agent/tools.mjs` with a single `read_file` tool (snippet A).",
+      "Create `agent/tools.mjs` with a single `read_file` tool (snippet A).",
       "In `agent.mjs`, import the tools and pass them to `callModel(messages, tools)`.",
-      "Add the inner loop (snippet B): push the assistant message WITH `tool_calls`; if there are no tool calls, return the text; otherwise run each tool in a try/catch and push a `tool` message, then loop again.",
-      "Rewire the REPL to call `runTurn(messages)`. IMPORTANT: delete Station 2's `callModel` line and its `assistant` push — `runTurn` does both now. If you paste instead of replace, you get a double call and `agent › undefined`.",
-      "Lost? Snippet C is the entire finished `agent.mjs` — paste over the whole file and move on.",
+      "Add the inner loop (snippet B): push the assistant message with `tool_calls`; if there are none, return the text; otherwise run each tool in a try/catch, push a `tool` message, and loop.",
+      "Rewire the REPL to call `runTurn(messages)`. Delete Station 2's `callModel` line and its `assistant` push — `runTurn` does both. Pasting instead of replacing causes a double call and `agent › undefined`.",
+      "Snippet C is the complete `agent.mjs` for this step if you prefer to paste the whole file.",
     ],
     snips:[
       {id:"s3a", file:"agent/tools.mjs", cap:"A — new file:"},
-      {id:"s3b", file:"agent/agent.mjs", cap:"B — the inner loop (the heart of the agent):"},
-      {id:"s3full", file:"agent/agent.mjs", cap:"C — the complete file after this step (safe to paste over everything):"},
+      {id:"s3b", file:"agent/agent.mjs", cap:"B — the inner loop:"},
+      {id:"s3full", file:"agent/agent.mjs", cap:"C — the complete file for this step:"},
     ],
-    done:'Ask "what\'s in README.md?" → you see `⚙ read_file(...)` fly by, then it answers from the contents.' },
+    done:'Ask "what is in README.md?" — the model calls read_file and answers from the contents.' },
 
-  { id:"s4", n:4, title:"list_files + write_file", time:"6 min", milestone:"M4 · More verbs",
-    nav:"It can read — now let it see the whole folder and create files. Same pattern, just more tool objects.",
+  { id:"s4", n:4, title:"list_files + write_file", time:"6 min", milestone:"M4 · More tools",
+    nav:"Add directory listing and file writing. Same pattern, two more tool objects.",
     driver:[
-      "First widen the import at the top of `tools.mjs` (snippet A).",
-      "Then paste both tool objects INSIDE the `tools` array, next to read_file (snippet B). Split the room — one person per tool.",
+      "Widen the import at the top of `tools.mjs` (snippet A).",
+      "Add both tool objects inside the `tools` array (snippet B).",
     ],
     snips:[
       {id:"s4imp", file:"agent/tools.mjs", cap:"A — top of file:"},
       {id:"s4", file:"agent/tools.mjs", cap:"B — inside the tools array:"},
     ],
-    done:'"What files are here?" lists them; "make hello.txt that says hi" actually creates the file on disk.' },
+    done:"It lists the directory on request and creates a file with write_file." },
 
-  { id:"s5", n:5, title:"edit_file", time:"6 min", milestone:"M4 · More verbs",
-    nav:"Whole-file rewrites are dangerous. Add surgical find-and-replace — the way real agents actually edit.",
+  { id:"s5", n:5, title:"edit_file", time:"6 min", milestone:"M4 · More tools",
+    nav:"Add a find-and-replace edit tool instead of rewriting whole files.",
     driver:[
-      "Paste the `edit_file` object into the `tools` array.",
-      "Note it's STRICT: it errors if the target text isn't unique. Strict tools that fail loudly make the model smarter.",
+      "Add the `edit_file` object to the `tools` array.",
+      "It is strict: it errors if the target text is not unique, and the model recovers from that error.",
     ],
     snips:[{id:"s5", file:"agent/tools.mjs"}],
-    done:"It changes one line with edit_file (not write_file), and the unique-match guard fires on an ambiguous edit — then it recovers." },
+    done:"It edits a single line with edit_file, and the unique-match guard rejects an ambiguous edit." },
 
-  { id:"s6", n:6, title:"run_bash + approval gate", time:"7 min", milestone:"M5 · A shell, safely",
-    nav:"This is the tool that turns a chatbot into a coding agent — running tests, git, builds. Add it, but make a human approve each command.",
+  { id:"s6", n:6, title:"run_bash + approval gate", time:"7 min", milestone:"M5 · Shell access",
+    nav:"Add a command-runner so the agent can run tests, git, and builds. Each command requires approval.",
     driver:[
-      "Add the imports + `confirm()` helper at the top of `tools.mjs` (snippet A).",
-      "Add the `run_bash` tool object inside the `tools` array (snippet B).",
-      "It prints `[y/N]` and only runs on `y`; a denial is returned as text so the model adapts. Output is truncated to 4000 chars — an `npm install` would blow the context otherwise.",
+      "Add the imports and `confirm()` helper at the top of `tools.mjs` (snippet A).",
+      "Add the `run_bash` object to the `tools` array (snippet B).",
+      "It prints `[y/N]` and runs only on `y`; a denial is returned as text. Output is truncated to 4000 chars.",
     ],
     snips:[
       {id:"s6top", file:"agent/tools.mjs", cap:"A — top of file:"},
       {id:"s6", file:"agent/tools.mjs", cap:"B — inside the tools array:"},
     ],
-    done:'"Run the tests" → you get a [y/N] prompt → press y → the agent reacts to the output. Press n once and watch it change course.' },
+    done:'"Run the tests" produces a [y/N] prompt; on y the agent uses the output, on n it changes approach.' },
 
-  { id:"s7", n:7, title:"The system prompt", time:"8 min", milestone:"M6 · Shape its judgment", star:true,
-    nav:"Stop editing code — edit the agent's brain. The same model behaves completely differently based on these words. Highest-leverage file in the project.",
+  { id:"s7", n:7, title:"System prompt", time:"8 min", milestone:"M6 · System prompt", star:true,
+    nav:"Move the agent's behaviour into system-prompt.md and edit it to change how the model works.",
     driver:[
       "In `agent.mjs`, load the system message from `../system-prompt.md` instead of a hard-coded string.",
-      "Open `system-prompt.md` on the shared screen and edit it live: explore before editing, prefer edit_file, run tests to verify, stop when done.",
-      "Experiment: run a problem twice — once with a one-line prompt, once with your crafted one — and compare behaviour.",
+      "Edit `system-prompt.md`: explore before editing, prefer edit_file, run tests to verify, stop when done.",
+      "Run a problem with a one-line prompt, then with the edited prompt, and compare.",
     ],
     snips:[{id:"s7", file:"agent/agent.mjs"}],
-    done:"The same model visibly changes habits when you change the prompt. That gap is the whole lesson." },
+    done:"The same model changes behaviour when the prompt changes." },
 
-  { id:"s8", n:8, title:"Polish (pick 1–2)", time:"6 min", milestone:"Polish",
-    nav:"It works — now make it feel real. Grab whatever the room finds interesting; these are independent.",
+  { id:"s8", n:8, title:"Polish (optional)", time:"6 min", milestone:"Polish",
+    nav:"Optional refinements. Pick one or two.",
     driver:[
-      "A — wrap the inner `while (true)` in a step counter so it can't loop forever.",
-      "C — dim the tool-log lines so a human can follow along.",
-      "D — add a grep tool so it can find code without reading every file.",
+      "A — cap the inner loop with a step counter so it cannot run forever.",
+      "C — dim the tool-log lines.",
+      "D — add a grep tool so the model can search without reading every file.",
     ],
     snips:[
       {id:"s8a", file:"agent/agent.mjs", cap:"A — step limit:"},
-      {id:"s8b", file:"agent/agent.mjs", cap:"C — pretty tool log:"},
+      {id:"s8b", file:"agent/agent.mjs", cap:"C — dim the tool log:"},
       {id:"s8c", file:"agent/tools.mjs", cap:"D — grep tool:"},
     ],
     menu:true,
-    done:"The agent is a little nicer to use than it was six minutes ago. That's it." },
+    done:"Small usability improvements." },
 
-  { id:"s9", n:9, title:"Boss fight", time:"10 min", milestone:"M7 · Unleash it", star:true,
-    nav:"Point the thing you just built at a broken repo it has never seen, and drive it to green. If it does something dumb — fix the PROMPT, not the code, and re-run.",
+  { id:"s9", n:9, title:"Run on a broken repo", time:"10 min", milestone:"M7 · Run on a real repo", star:true,
+    nav:"Run the finished agent against a repo in problems/ with a failing test, and have it fix the test. If the agent misbehaves, change the system prompt rather than the code.",
     driver:[
-      "Copy a problem out to a scratch dir so the agent can freely edit it.",
-      "See it fail first — that failing test is the target.",
-      "Run your agent from inside that folder, then give it the task (second box).",
-      "Narrate as a group: does it explore? run tests? recover from errors? stop when green?",
+      "Copy a problem to a scratch directory the agent can edit.",
+      "Run `node --test` to see the failing test — that is the target.",
+      "Run the agent from that directory and give it the task (second box).",
+      "Check whether it explores, runs the tests, recovers from errors, and stops when green.",
     ],
     snips:[
       {id:"boss", file:"terminal"},
-      {id:"bosstask", file:"type this to the agent", cap:"The task:"},
+      {id:"bosstask", file:"give this to the agent", cap:"The task:"},
     ],
-    done:"`node --test` prints all green — and the agent that got it there did not exist an hour ago." },
+    done:"`node --test` passes." },
 ];
 
 // ---- render snippets from the plain-text script tags ----
@@ -666,13 +663,13 @@ function codeBlock(snip){
 document.getElementById('steps').innerHTML = STEPS.map(st => `
   <section class="step" id="${st.id}">
     <div class="stephead">
-      <span class="chip${st.star?' star':''}">${esc(st.milestone)}${st.star?' ⭐':''}</span>
+      <span class="chip${st.star?' star':''}">${esc(st.milestone)}</span>
       <span class="chip time">${st.time}</span>
       <h2><span class="num">${String(st.n).padStart(2,'0')}</span> · ${esc(st.title)}</h2>
     </div>
     <p class="intent">${md(st.nav)}</p>
     <ol class="steps">${st.driver.map(d=>`<li>${md(d)}</li>`).join('')}</ol>
-    ${st.menu?'<p class="menu-note">Independent — pick whichever the room likes:</p>':''}
+    ${st.menu?'<p class="menu-note">Independent — pick one or two:</p>':''}
     ${st.snips.map(codeBlock).join('')}
     <div class="done"><b>✓ Done when</b> — ${md(st.done)}</div>
   </section>`).join('');
@@ -691,7 +688,7 @@ tocItems.forEach(it=>{
     nav.appendChild(g); lastGroup = it.group;
   }
   const a = document.createElement('a'); a.href = it.href;
-  a.innerHTML = (it.n?`<span class="n">${String(it.n).padStart(2,'0')}</span>`:'') + esc(it.label) + (it.star?' ⭐':'');
+  a.innerHTML = (it.n?`<span class="n">${String(it.n).padStart(2,'0')}</span>`:'') + esc(it.label);
   nav.appendChild(a);
 });
 
