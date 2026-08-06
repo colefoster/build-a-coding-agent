@@ -111,10 +111,45 @@
   .pill{display:inline-block;background:var(--panel2);border:1px solid var(--line);
     border-radius:99px;padding:.15rem .6rem;font-size:.74rem;color:var(--muted);margin:.15rem .3rem .15rem 0}
   .menu-note{font-size:.82rem;color:var(--muted);margin:.2rem 0 .6rem}
+  /* turn timer widget */
+  .mob{position:fixed;right:16px;bottom:16px;width:264px;z-index:50;background:var(--panel);
+    border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.35);
+    font-size:.86rem;overflow:hidden}
+  .mob-head{display:flex;align-items:center;justify-content:space-between;
+    padding:.5rem .75rem;border-bottom:1px solid var(--line);background:var(--panel2)}
+  .mob-title{font-weight:700;font-size:.78rem;letter-spacing:.02em}
+  .mob-x{cursor:pointer;border:none;background:transparent;color:var(--muted);font-size:1.1rem;
+    line-height:1;padding:0 .2rem}
+  .mob-x:hover{color:var(--ink)}
+  .mob-body{padding:.75rem}
+  .mob-time{font-family:var(--mono);font-size:2.5rem;font-weight:700;text-align:center;
+    letter-spacing:.02em;line-height:1.1;color:var(--ink)}
+  .mob-time.low{color:var(--warn)}
+  .mob-time.over{color:var(--accent2)}
+  .mob-who{text-align:center;color:var(--muted);font-size:.84rem;margin:.25rem 0 .1rem;min-height:1.1em}
+  .mob-who b{color:var(--accent)}
+  .mob-ctrls{display:flex;gap:.4rem;margin:.6rem 0 .5rem}
+  .mob-btn{flex:1;cursor:pointer;border:1px solid var(--line);background:transparent;
+    color:var(--ink);border-radius:7px;padding:.34rem 0;font-size:.78rem;font-weight:600}
+  .mob-btn:hover{border-color:var(--accent)}
+  .mob-btn.primary{background:var(--accent);border-color:var(--accent);color:#0b1020}
+  .mob-cfg{display:flex;flex-direction:column;gap:.35rem;margin:.2rem 0 .5rem}
+  .mob-cfg label{display:flex;align-items:center;gap:.4rem;color:var(--muted);font-size:.76rem}
+  .mob-cfg input{background:var(--code);border:1px solid var(--line);border-radius:6px;
+    color:var(--ink);font-family:var(--mono);font-size:.78rem;padding:.2rem .4rem}
+  .mob-cfg input[type=number]{width:3rem;text-align:center}
+  .mob-cfg input[type=text]{flex:1;min-width:0}
+  .mob-step{border-top:1px solid var(--line);padding-top:.55rem;margin-top:.1rem}
+  .mob-step-title{font-weight:700;font-size:.8rem;color:var(--accent)}
+  .mob-step-goal{color:var(--muted);font-size:.79rem;line-height:1.45;margin-top:.2rem}
+  .mob-show{position:fixed;right:16px;bottom:16px;z-index:50;cursor:pointer;
+    background:var(--accent);color:#0b1020;border:none;border-radius:99px;
+    padding:.5rem .9rem;font-weight:700;font-size:.8rem;box-shadow:0 6px 20px rgba(0,0,0,.35)}
   @media (max-width:820px){
     .layout{grid-template-columns:1fr}
     nav{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}
     main{padding:1.4rem}
+    .mob{right:10px;bottom:10px;width:238px}
   }
 </style>
 </head>
@@ -225,6 +260,32 @@
     </footer>
   </main>
 </div>
+
+<!-- ───────────── turn timer widget ───────────── -->
+<div id="mob" class="mob">
+  <div class="mob-head">
+    <span class="mob-title">Turn timer</span>
+    <button id="mobCollapse" class="mob-x" title="Hide" aria-label="Hide timer">–</button>
+  </div>
+  <div class="mob-body">
+    <div id="mobTime" class="mob-time">5:00</div>
+    <div id="mobWho" class="mob-who"></div>
+    <div class="mob-ctrls">
+      <button id="mobStart" class="mob-btn primary">Start</button>
+      <button id="mobReset" class="mob-btn">Reset</button>
+      <button id="mobSkip" class="mob-btn">Skip &#9656;</button>
+    </div>
+    <div class="mob-cfg">
+      <label>Turn <input id="mobMin" type="number" min="1" max="60" step="1" value="5"> min</label>
+      <label>Names <input id="mobNames" type="text" placeholder="e.g. Alex, Sam, Jo"></label>
+    </div>
+    <div class="mob-step">
+      <div id="mobStepTitle" class="mob-step-title">—</div>
+      <div id="mobStepGoal" class="mob-step-goal"></div>
+    </div>
+  </div>
+</div>
+<button id="mobShow" class="mob-show" hidden>Turn timer</button>
 
 <!-- ───────────── raw code snippets (not executed, zero-escaping) ───────────── -->
 <script type="text/plain" data-snippet="setup">
@@ -774,10 +835,86 @@ const spy = new IntersectionObserver(entries=>{
     if(en.isIntersecting){
       links.forEach(a=>a.classList.remove('active'));
       const a = byHash['#'+en.target.id]; if(a) a.classList.add('active');
+      updateMobStep(en.target.id);
     }
   });
 }, {rootMargin:'-15% 0px -70% 0px', threshold:0});
 document.querySelectorAll('section.step').forEach(s=>spy.observe(s));
+
+// ---- turn timer widget ----
+const STEP_INFO = {
+  setup: { t:'Setup', g:'Clone, install, and confirm the model connection.' },
+  model: { t:'Mental model', g:'A coding agent is a loop around a model call.' },
+};
+STEPS.forEach(s => { STEP_INFO[s.id] = { t:`Step ${s.n} · ${s.title}`, g:s.nav.replace(/`/g,'') }; });
+
+const $ = id => document.getElementById(id);
+function updateMobStep(id){
+  const info = STEP_INFO[id]; if(!info) return;
+  $('mobStepTitle').textContent = info.t;
+  $('mobStepGoal').textContent = info.g;
+}
+
+let mNames = [], mIdx = 0, mTurn = 300, mLeft = 300, mRun = false, mTick = null, mAC = null;
+const LS = (k,v) => { try { return v===undefined ? localStorage.getItem(k) : localStorage.setItem(k,v); } catch(_) { return null; } };
+
+function mFmt(s){ const a=Math.abs(s), m=Math.floor(a/60), ss=a%60; return `${s<0?'+':''}${m}:${String(ss).padStart(2,'0')}`; }
+function mRenderTime(){
+  const el=$('mobTime'); el.textContent=mFmt(mLeft);
+  el.classList.toggle('low', mLeft<=15 && mLeft>0);
+  el.classList.toggle('over', mLeft<=0);
+}
+function mRenderWho(){
+  const el=$('mobWho');
+  if(!mNames.length){ el.textContent=''; return; }
+  const now=mNames[mIdx%mNames.length];
+  const nxt=mNames[(mIdx+1)%mNames.length];
+  el.innerHTML=`Now: <b>${esc(now)}</b>`+(mNames.length>1?` &rarr; Next: ${esc(nxt)}`:'');
+}
+function mBeep(){
+  try{
+    mAC = mAC || new (window.AudioContext||window.webkitAudioContext)();
+    if(mAC.state==='suspended') mAC.resume();
+    [0,0.28].forEach((t,i)=>{
+      const o=mAC.createOscillator(), g=mAC.createGain(), at=mAC.currentTime+t;
+      o.type='sine'; o.frequency.value=i?660:880; o.connect(g); g.connect(mAC.destination);
+      g.gain.setValueAtTime(0.0001,at);
+      g.gain.exponentialRampToValueAtTime(0.35,at+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,at+0.22);
+      o.start(at); o.stop(at+0.24);
+    });
+  }catch(_){}
+}
+function mTickFn(){ mLeft--; if(mLeft<0){ mNext(true); return; } mRenderTime(); }
+function mStart(){
+  if(mRun){ mPause(); return; }
+  mRun=true; $('mobStart').textContent='Pause';
+  try{ mAC = mAC || new (window.AudioContext||window.webkitAudioContext)(); if(mAC.state==='suspended') mAC.resume(); }catch(_){}
+  mTick=setInterval(mTickFn,1000);
+}
+function mPause(){ mRun=false; $('mobStart').textContent='Start'; clearInterval(mTick); }
+function mReset(){ mLeft=mTurn; mRenderTime(); }
+function mNext(beep){ if(beep) mBeep(); if(mNames.length) mIdx=(mIdx+1)%mNames.length; mRenderWho(); mLeft=mTurn; mRenderTime(); }
+function mSetMin(v){ const n=Math.max(1,Math.min(60,parseInt(v,10)||5)); mTurn=n*60; if(!mRun) mLeft=mTurn; mRenderTime(); LS('mob.min',String(n)); }
+function mSetNames(v){ mNames=v.split(',').map(s=>s.trim()).filter(Boolean); mIdx=0; mRenderWho(); LS('mob.names',v); }
+
+$('mobStart').onclick = mStart;
+$('mobReset').onclick = mReset;
+$('mobSkip').onclick  = ()=>mNext(false);
+$('mobMin').oninput   = e=>mSetMin(e.target.value);
+$('mobNames').oninput = e=>mSetNames(e.target.value);
+$('mobCollapse').onclick = ()=>{ $('mob').style.display='none'; $('mobShow').hidden=false; LS('mob.hidden','1'); };
+$('mobShow').onclick     = ()=>{ $('mob').style.display=''; $('mobShow').hidden=true; LS('mob.hidden','0'); };
+
+// restore saved config
+const savedMin = LS('mob.min'); if(savedMin){ $('mobMin').value=savedMin; }
+const savedNames = LS('mob.names'); if(savedNames){ $('mobNames').value=savedNames; }
+mSetMin($('mobMin').value);
+mSetNames($('mobNames').value);
+mRenderTime();
+if(LS('mob.hidden')==='1'){ $('mob').style.display='none'; $('mobShow').hidden=false; }
+// seed the step panel with whatever's at the top on load
+updateMobStep('setup');
 </script>
 </body>
 </html>
