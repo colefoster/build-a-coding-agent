@@ -4,8 +4,8 @@
 
 ## Why
 
-The agent loop and a chat loop are the *same loop*. Build the chat version
-first — it's the skeleton every tool hangs off of.
+The agent loop and a chat loop are the same loop. Build the chat version first —
+it's the skeleton every tool hangs off of.
 
 ## Build
 
@@ -44,4 +44,4 @@ name?"
 
 - Add a `reset` command that clears `messages` back to just the system prompt.
 
-➡️ Next: [`03-read-file.md`](03-read-file.md) — the first tool. This is the big one.
+Next: [`03-read-file.md`](03-read-file.md) — the first tool.

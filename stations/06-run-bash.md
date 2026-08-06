@@ -4,12 +4,11 @@
 
 ## Why
 
-`run_bash` is the tool that turns a chatbot into a coding agent: it can run
-tests, install deps, grep, git, build. It's also the tool that can `rm -rf` your
-afternoon. So we add a **human approval gate** — the same "Allow this command?"
-prompt every real agent has.
+`run_bash` is what turns a chatbot into a coding agent: it can run tests, install
+deps, grep, git, build. It can also run destructive commands, so we add a
+**human approval gate** — the same "allow this command?" prompt real agents have.
 
-## Build — a tool that pauses for a human
+## Build — a tool that pauses for approval
 
 ```js
 import { execFile } from 'node:child_process'
@@ -52,14 +51,14 @@ async function confirm(question) {
   prompt → press `y` → the agent sees the output and comments on it.
 - Press `n` once and watch the model gracefully change course.
 
-## Talking points
+## Notes
 
-- **Denial is information.** We return "DENIED" as a normal result instead of
-  throwing — the model reads it and picks another approach.
-- **We truncate output** to 4000 chars. Why? A `npm install` can dump 50k lines
-  and blow the context window. Every real harness truncates tool output.
-- **Auto-approve mode?** Real agents let you allowlist safe commands. That's a
-  great stretch: skip the prompt if the command starts with `ls`, `cat`,
-  `node --test`, `git status`…
+- **Denial is information.** Returning "DENIED" as a normal result instead of
+  throwing lets the model read it and pick another approach.
+- **Output is truncated** to 4000 chars. A `npm install` can dump 50k lines and
+  blow the context window. Real harnesses truncate tool output.
+- **Auto-approve is a stretch.** Real agents let you allowlist safe commands —
+  skip the prompt if the command starts with `ls`, `cat`, `node --test`,
+  `git status`, and so on.
 
-➡️ Next: [`07-system-prompt.md`](07-system-prompt.md) — the agent's personality.
+Next: [`07-system-prompt.md`](07-system-prompt.md)

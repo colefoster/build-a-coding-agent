@@ -1,11 +1,9 @@
 # Station 0 — The mental model (5 min, no code)
 
-Before we type anything, get everyone on the same page.
-
 ## A coding agent is a loop
 
-That's it. The magic is not the model — the model just outputs text. The magic
-is the **harness**: the loop around the model that gives it hands.
+The model just outputs text. What gives it hands is the **harness**: the loop
+around the model.
 
 ```
 messages = [ system prompt ]
@@ -23,19 +21,19 @@ loop:
         wait for the next human message
 ```
 
-## The three things WE own
+## The three things you own
 
-Everything interesting lives in three places — and we build all three today:
+Everything interesting lives in three places, and you build all three:
 
 1. **Tools** — the verbs. `read_file`, `write_file`, `edit_file`, `run_bash`,
    `list_files`. Each is ~10 lines of plain JS.
 2. **The loop** — detect tool calls, run them, feed results back.
 3. **The system prompt** — who the agent is and how it should behave.
 
-## The one thing we DON'T own
+## The one thing you don't own
 
-Talking to the model. That's `agent/model.mjs`, provided for you. It rides
-Cole's ChatGPT/Codex subscription through **Pi**, so there's no API key and no
+Talking to the model. That's `agent/model.mjs`, provided for you. It rides a
+ChatGPT/Codex subscription through **Pi**, so there's no API key and no
 per-token bill. Its contract:
 
 ```js
@@ -46,6 +44,6 @@ const reply = await callModel(messages, tools)
 // reply.toolCalls   -> [{ id, name, arguments }]  (may be empty)
 ```
 
-That's the only black box. Everything else is ours.
+That's the only black box. Everything else is yours.
 
-➡️ Next: [`01-hello-model.md`](01-hello-model.md)
+Next: [`01-hello-model.md`](01-hello-model.md)

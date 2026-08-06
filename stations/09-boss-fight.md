@@ -1,7 +1,7 @@
-# Station 9 — Boss fight: unleash it on a real repo (10 min)
+# Station 9 — Run on a broken repo (10 min)
 
-**Goal:** point your homemade agent at a broken codebase it has never seen and
-watch it fix itself to green.
+**Goal:** point your agent at a broken codebase it has never seen and have it fix
+the failing test to green.
 
 ## Setup
 
@@ -24,16 +24,15 @@ Give it the task from the problem's `README.md`, e.g.:
 > "The tests in this folder are failing. Read them, find the bug, fix the code,
 > and run `node --test` until everything passes."
 
-## What to watch for (narrate it as a group)
+## What to watch for
 
 - Does it **explore** first (`list_files`, `read_file`) or charge in blind?
 - Does it **run the tests** to see the failure before editing?
 - When a tool errors, does it **recover**?
 - Does it **stop** when green, or keep fiddling?
 
-Every one of those behaviours traces back to a line in your system prompt. If it
-does something dumb, don't fix the code — **fix the prompt** and re-run. That's
-the whole game.
+Each of those behaviours traces back to a line in your system prompt. If it does
+something wrong, change the prompt rather than the code, then re-run.
 
 ## The problems
 
@@ -46,13 +45,12 @@ the whole game.
 
 ## Win condition
 
-`node --test` prints all green — and your agent, which did not exist an hour
-ago, is what got it there.
+`node --test` prints all green.
 
-## Wrap-up prompt for the room (5 min)
+## Wrap-up questions
 
-- What was the **smallest** change that made the biggest behaviour difference?
-  (Almost always the prompt.)
-- What would you add next: sub-agents? a diff viewer? undo? memory? MCP tools?
-- How is this different from — and the same as — Claude Code / Cursor / Pi?
-  (Answer: same loop. They just have more, better tools and a very tuned prompt.)
+- What was the smallest change that made the biggest behaviour difference?
+  (Usually the prompt.)
+- What would you add next: sub-agents, a diff viewer, undo, memory, MCP tools?
+- How is this different from — and the same as — Claude Code, Cursor, or Pi?
+  (Same loop. They have more, better tools and a tuned prompt.)

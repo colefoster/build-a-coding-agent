@@ -1,12 +1,11 @@
-# Station 4 — Give it eyes and hands: `list_files` + `write_file` (6 min)
+# Station 4 — `list_files` + `write_file` (6 min)
 
-**Goal:** two more tools, same pattern as Station 3. Speed round — split the
-mob, one tool each, paste into `tools.mjs`.
+**Goal:** two more tools, same pattern as Station 3. Add both to `tools.mjs`.
 
 ## Why
 
 `read_file` alone is a read-only agent. `list_files` lets it explore a repo it's
-never seen; `write_file` lets it actually change things. Now it's an *agent*.
+never seen; `write_file` lets it change things.
 
 ## Build — add both to the `tools` array
 
@@ -53,7 +52,7 @@ import { readFile, writeFile, readdir } from 'node:fs/promises'
 
 ## Watch out
 
-`write_file` overwrites the *whole* file. Great for new files, dangerous for
-edits — that's exactly why Station 5 exists.
+`write_file` overwrites the *whole* file. Fine for new files, risky for edits —
+that's why Station 5 exists.
 
-➡️ Next: [`05-edit-file.md`](05-edit-file.md)
+Next: [`05-edit-file.md`](05-edit-file.md)

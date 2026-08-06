@@ -1,7 +1,7 @@
 # Station 8 — Polish (pick 1–2, ~6 min)
 
-**Goal:** the agent works. Now make it feel real. Pick whatever the room finds
-most interesting — these are independent, grab-bag style.
+**Goal:** the agent works. These refinements make it nicer to use. They're
+independent — pick one or two.
 
 ## Menu
 
@@ -21,14 +21,13 @@ async function runTurn(messages) {
 
 ### B. Streaming text (discussion only — don't edit `model.mjs`)
 Real agents stream tokens as they arrive (Pi's SDK exposes `streamSimple` for
-this). We keep `model.mjs` a black box today, so **don't wire it up live** —
-instead talk through *why* streaming matters for UX even though the total time is
-identical, and where it'd plug in. (Facilitators: the swap lives in
-`model.mjs`'s comments if someone really wants to see it after.)
+this). `model.mjs` stays a black box here, so don't wire it up. Streaming
+improves UX even though total time is identical; the swap lives in `model.mjs`'s
+comments if you want to see it later.
 
 ### C. Pretty tool output
 Make the `⚙ tool(...)` lines readable: dim them, show a ✓/✗, truncate long args.
-A coding agent lives or dies on whether a human can *follow along*.
+Following along is easier when the tool log is legible.
 
 ```js
 const dim = s => `\x1b[2m${s}\x1b[0m`
@@ -65,6 +64,6 @@ every subsequent turn. This is why we truncate.
 
 ## Done when
 
-The agent is a little nicer to use than it was 6 minutes ago. That's it.
+The agent is a little nicer to use than it was 6 minutes ago.
 
-➡️ Next: [`09-boss-fight.md`](09-boss-fight.md) — let it loose.
+Next: [`09-boss-fight.md`](09-boss-fight.md)

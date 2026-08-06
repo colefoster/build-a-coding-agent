@@ -17,8 +17,3 @@ running shell commands — not by describing what the user should do.
 ## Tone
 
 Terse. No filler, no preamble. Let your tool calls do the talking.
-
-<!--
-  👋 Mob: this file IS the agent's brain. Edit it live in Station 7 and watch
-  behaviour change. Try deleting a rule and see what breaks. Try adding one.
--->

@@ -1,9 +1,8 @@
-# Station 3 — First tool: `read_file` (10 min) ⭐
+# Station 3 — First tool: `read_file` (10 min)
 
-**The most important station.** Once the model can call ONE tool, every other
-tool is copy-paste. Slow down and make sure everyone sees the pattern.
+Once the model can call one tool, every other tool is the same pattern.
 
-## The pattern (say it out loud)
+## The pattern
 
 1. **Describe** the tool to the model (name + description + JSON schema of args).
 2. Model replies with a **tool call** instead of text: "run `read_file` with
@@ -121,11 +120,11 @@ rl.close()
 ## Done when
 
 Ask: **"what's in README.md?"** — the agent calls `read_file`, then answers
-using the contents. You'll see the `⚙ read_file(...)` line fly by.
+using the contents. You'll see the `⚙ read_file(...)` line print.
 
 ## Stretch
 
-- What happens if it asks to read a file that doesn't exist? (It should — the
-  error goes back and it recovers. That's the point of the `try/catch`.)
+- Ask it to read a file that doesn't exist. The error goes back to the model and
+  it recovers — that's the point of the `try/catch`.
 
-➡️ Next: [`04-list-and-write.md`](04-list-and-write.md) — now it's just adding verbs.
+Next: [`04-list-and-write.md`](04-list-and-write.md)

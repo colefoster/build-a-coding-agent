@@ -5,9 +5,9 @@ thing.
 
 ## Why
 
-Real coding agents almost never rewrite whole files — they do targeted
-find-and-replace. It's cheaper, safer, and it's how Claude Code / Cursor / the
-Pi harness all actually edit. We're building the real pattern in ~12 lines.
+Real coding agents rarely rewrite whole files — they do targeted
+find-and-replace. It's cheaper and safer, and it's how Claude Code, Cursor, and
+the Pi harness edit. This is that pattern in ~12 lines.
 
 ## Build — add to `tools.mjs`
 
@@ -46,11 +46,10 @@ import { readFile, writeFile } from 'node:fs/promises'
 - The "must be unique" guard fires if you ask it to change something ambiguous —
   and the agent *recovers* because the error goes back to it.
 
-## Talking point
+## Note
 
-Notice we made the tool **strict** (unique-match-or-error) rather than
-permissive. Strict tools that fail loudly make the *model* smarter, because it
-sees the failure and adjusts. Sloppy tools that silently do the wrong thing make
-the agent worse. **Tool design is prompt design.**
+The tool is **strict** (unique-match-or-error) rather than permissive. A tool
+that fails loudly lets the model see the failure and adjust; a tool that silently
+does the wrong thing makes the agent worse.
 
-➡️ Next: [`06-run-bash.md`](06-run-bash.md) — the powerful, scary one.
+Next: [`06-run-bash.md`](06-run-bash.md)

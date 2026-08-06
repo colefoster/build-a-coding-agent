@@ -4,8 +4,8 @@
 
 ## Why
 
-If this works, auth + subscription + Pi are all good, and the rest of the hour
-is just building on top. If it doesn't, we fix it now, not during the boss fight.
+If this works, auth, subscription, and Pi are all good, and the rest is building
+on top. If it doesn't, fix it now.
 
 ## Build
 
@@ -29,11 +29,11 @@ node agent.mjs
 
 ## Done when
 
-You see a one-sentence answer print. 🎉
+A one-sentence answer prints.
 
 ## Stretch
 
 - Change the system message to `'You only speak in haiku.'` and re-run.
 - Log the whole `reply` object. What's in it besides `text`?
 
-➡️ Next: [`02-the-loop.md`](02-the-loop.md)
+Next: [`02-the-loop.md`](02-the-loop.md)
