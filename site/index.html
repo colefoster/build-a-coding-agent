@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a Coding Agent — Mob Session</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --ink:#e6edf3; --muted:#9aa7b4;
+    --line:#2a3340; --accent:#7c9cff; --accent2:#59d499; --warn:#f0b45e; --star:#ffd166;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme:light){
+    :root{--bg:#f6f8fa;--panel:#fff;--panel2:#f0f3f7;--ink:#1b2430;--muted:#5a6672;
+      --line:#e2e8f0;--accent:#3b5bff;--accent2:#12a45a;--warn:#b8791a;--star:#c99700;}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1100px;margin:0 auto;padding:2.5rem 1.5rem 4rem}
+  header h1{font-size:clamp(1.9rem,4vw,3rem);margin:0 0 .4rem;letter-spacing:-.02em}
+  header .sub{color:var(--muted);font-size:1.05rem;margin:0}
+  .idea{margin:1.6rem 0;padding:1rem 1.25rem;border-left:3px solid var(--accent);
+    background:var(--panel);border-radius:0 10px 10px 0;font-size:1.1rem}
+  .idea b{color:var(--accent)}
+  h2{font-size:1.35rem;margin:2.6rem 0 1rem;letter-spacing:-.01em;
+    display:flex;align-items:center;gap:.5rem}
+  h2 .k{font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--muted);border:1px solid var(--line);padding:.15rem .5rem;border-radius:99px}
+  pre.diagram{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:1.25rem;overflow-x:auto;font-family:var(--mono);font-size:.82rem;
+    line-height:1.35;color:var(--ink)}
+  .setup{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:1rem 1.25rem;font-family:var(--mono);font-size:.85rem;overflow-x:auto}
+  .setup .c{color:var(--accent2)}
+  .setup .ok{color:var(--muted)}
+  .grid{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:1.1rem 1.15rem;position:relative;transition:transform .1s,border-color .1s}
+  .card:hover{transform:translateY(-2px);border-color:var(--accent)}
+  .card a.title{color:var(--ink);text-decoration:none;font-weight:650;font-size:1.05rem;
+    display:flex;align-items:baseline;gap:.55rem}
+  .card .num{font-family:var(--mono);color:var(--accent);font-size:.9rem;font-weight:700}
+  .card.star{border-color:var(--star)}
+  .card.star .num{color:var(--star)}
+  .card .time{position:absolute;top:1.05rem;right:1.1rem;font-size:.72rem;color:var(--muted);
+    font-family:var(--mono);border:1px solid var(--line);border-radius:99px;padding:.1rem .5rem}
+  .card p{margin:.55rem 0 0;color:var(--muted);font-size:.9rem}
+  .card .done{margin-top:.6rem;font-size:.82rem;color:var(--ink)}
+  .card .done b{color:var(--accent2)}
+  .probs{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  .prob{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:1rem}
+  .prob h3{margin:0 0 .3rem;font-size:.98rem;font-family:var(--mono)}
+  .prob p{margin:0;color:var(--muted);font-size:.85rem}
+  table.time{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:.5rem}
+  table.time td{padding:.4rem .6rem;border-bottom:1px solid var(--line)}
+  table.time td:first-child{font-family:var(--mono);color:var(--accent);white-space:nowrap;width:1%}
+  table.time tr:last-child td{border-bottom:none}
+  footer{margin-top:3rem;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);
+    padding-top:1.25rem}
+  .pill{display:inline-block;background:var(--panel2);border:1px solid var(--line);
+    border-radius:99px;padding:.15rem .6rem;font-size:.75rem;color:var(--muted);margin-right:.3rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Build a Coding Agent</h1>
+    <p class="sub">Growth session · mob programming · one hour · from scratch, on <b>Pi</b></p>
+  </header>
+
+  <div class="idea">
+    <b>The whole idea:</b> a coding agent is a loop that asks a model what to do,
+    runs the tool it asked for, hands back the result, and repeats until it's done.
+    We build that loop, its tools, and its prompt — together.
+  </div>
+
+  <h2><span class="k">Setup</span> One machine, once</h2>
+  <div class="setup">
+    <span class="c">cd</span> agent && <span class="c">npm</span> install<br>
+    <span class="c">node</span> model.mjs   <span class="ok"># must print:  model says: "connection ok"</span>
+  </div>
+
+  <h2><span class="k">Mental model</span> It's just a loop</h2>
+  <pre class="diagram">
+   you type a task
+         │
+         ▼
+    ┌─────────┐   tools + messages   ┌───────────┐
+    │  LOOP   │ ───────────────────▶ │   MODEL    │
+    │ (ours)  │ ◀─────────────────── │  (via Pi)  │
+    └─────────┘   text or tool call  └───────────┘
+         │
+   model wants a tool?  ── yes ──▶  run it, append the result, loop again
+         │
+         no
+         ▼
+   print the answer, wait for the human
+
+   WE build three things:  the tools · the loop · the system prompt
+   Pi gives us one thing:  callModel(messages, tools) → { text, toolCalls }</pre>
+
+  <h2><span class="k">Stations</span> Build it, in order</h2>
+  <div class="grid" id="stations"></div>
+
+  <h2><span class="k">Boss fight</span> Broken repos to fix</h2>
+  <div class="probs" id="problems"></div>
+
+  <h2><span class="k">Timing</span> 60 minutes</h2>
+  <table class="time" id="timing"></table>
+
+  <footer>
+    <span class="pill">driver rotates every station</span>
+    <span class="pill">model.mjs is the black box — don't touch it</span>
+    <span class="pill">stuck? solution/ has the answers</span>
+    <p style="margin-top:1rem">Full instructions live in <code>stations/</code> · run-of-show in <code>FACILITATOR.md</code></p>
+  </footer>
+</div>
+
+<script>
+const stations = [
+  {n:0,t:"Mental model",time:"5m",file:"00-intro",goal:"Draw the loop. Agree on what we own vs. what Pi gives us.",done:"Everyone can describe the loop out loud."},
+  {n:1,t:"Hello, model",time:"5m",file:"01-hello-model",goal:"One message in, one answer out. Prove the connection.",done:"A sentence prints."},
+  {n:2,t:"The loop",time:"5m",file:"02-the-loop",goal:"Wrap it in a REPL you can chat with. Keep history alive.",done:"It remembers your name across two turns."},
+  {n:3,t:"First tool: read_file",time:"10m",file:"03-read-file",goal:"Describe a tool, detect the call, run it, feed the result back. THE pattern.",done:'“what’s in README.md?” → it reads, then answers.',star:true},
+  {n:4,t:"list_files + write_file",time:"6m",file:"04-list-and-write",goal:"Two more tools, same pattern. Split the room.",done:"It can explore a folder and create a file."},
+  {n:5,t:"edit_file",time:"6m",file:"05-edit-file",goal:"Surgical find-and-replace edits, not whole-file rewrites.",done:"It changes one line and the unique-match guard fires."},
+  {n:6,t:"run_bash + approval",time:"7m",file:"06-run-bash",goal:"Give it a shell — but make it ask [y/N] before running.",done:'“run the tests” → prompt → it reacts to the output.'},
+  {n:7,t:"System prompt",time:"8m",file:"07-system-prompt",goal:"Edit the agent's brain live. Spend words here, not code.",done:"Same model, visibly different behaviour."},
+  {n:8,t:"Polish",time:"6m",file:"08-polish",goal:"Pick 1–2: step limit, streaming, pretty output, grep, cost.",done:"Nicer to use than 6 minutes ago."},
+  {n:9,t:"Boss fight",time:"10m",file:"09-boss-fight",goal:"Point it at a broken repo it's never seen. Watch it go green.",done:"node --test prints all green.",star:true},
+];
+const problems = [
+  {t:"01 · fix-the-bug",d:"One failing test, one bug. Read → reason → edit → verify."},
+  {t:"02 · add-a-feature",d:"Implement a stubbed function from its tests."},
+  {t:"03 · make-tests-green",d:"Several failures across a file. Multi-fix."},
+  {t:"04 · greenfield",d:"Empty dir + a spec. Create files from nothing."},
+];
+const timing = [
+  ["0:00","Station 0 — mental model (whiteboard)"],
+  ["0:05","Stations 1–2 — hello + the loop"],
+  ["0:15","Station 3 — read_file ⭐ (slow down)"],
+  ["0:25","Stations 4–6 — the rest of the tools"],
+  ["0:44","Station 7 — system prompt (words, not code)"],
+  ["0:52","Station 8 — polish"],
+  ["0:58","Station 9 — boss fight ⭐ (the payoff)"],
+];
+
+document.getElementById("stations").innerHTML = stations.map(s=>`
+  <div class="card${s.star?' star':''}">
+    <span class="time">${s.time}</span>
+    <a class="title" href="../stations/${s.file}.md">
+      <span class="num">${String(s.n).padStart(2,'0')}</span> ${s.t}${s.star?' ⭐':''}
+    </a>
+    <p>${s.goal}</p>
+    <div class="done"><b>done when</b> · ${s.done}</div>
+  </div>`).join("");
+document.getElementById("problems").innerHTML = problems.map(p=>`
+  <div class="prob"><h3>${p.t}</h3><p>${p.d}</p></div>`).join("");
+document.getElementById("timing").innerHTML = timing.map(r=>`
+  <tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+</script>
+</body>
+</html>
