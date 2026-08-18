@@ -1,25 +1,13 @@
-// ─────────────────────────────────────────────────────────────────────────
-//  model.mjs — THE ONE BLACK BOX.  (Provided. You don't need to edit this.)
+// Talks to the model via Pi's ModelRuntime (rides the local ChatGPT/Codex
+// subscription — no API key).
 //
-//  This is the only file that talks to the model. It rides the machine's
-//  ChatGPT/Codex subscription through Pi's ModelRuntime — no API key, no
-//  per-token bill. Everything else in this project is yours to build.
+//   const reply = await callModel(messages, tools)
+//     reply.text       -> string (may be '')
+//     reply.toolCalls  -> [{ id, name, arguments }] (may be [])
 //
-//  It gives you ONE function with a deliberately tiny contract:
-//
-//      const reply = await callModel(messages, tools)
-//        reply.text       -> string the model said        (may be '')
-//        reply.toolCalls  -> [{ id, name, arguments }]     (may be [])
-//
-//  messages: [{ role, content, tool_calls?, tool_call_id? }]
-//    role 'system'    -> becomes the system prompt
-//    role 'user'      -> { content: 'text' }
-//    role 'assistant' -> { content: 'text', tool_calls: [{id,name,arguments}] }
-//    role 'tool'      -> { tool_call_id, content: 'result text' }
-//
-//  tools: [{ name, description, parameters /* JSON schema */, run }]
-//    (we only send name/description/parameters to the model; `run` is yours)
-// ─────────────────────────────────────────────────────────────────────────
+// messages: [{ role, content, tool_calls?, tool_call_id? }]
+//   system | user | assistant ({ content, tool_calls }) | tool ({ tool_call_id, content })
+// tools:    [{ name, description, parameters /* JSON schema */ }]
 
 import { ModelRuntime } from '@earendil-works/pi-coding-agent'
 import { contentText } from '@earendil-works/pi-ai'
@@ -47,11 +35,9 @@ async function ensureModel() {
   return _model
 }
 
-// ── invisible fidelity layer ────────────────────────────────────────────
-// The SDK's real assistant messages carry reasoning signatures the Codex
-// models need to see again on the next turn. The mob works with a simplified
-// message shape, so we cache each real assistant turn and swap it back in
-// when that turn is replayed into the context. Pure plumbing; ignore it.
+// Codex models need to see their own reasoning signatures again on the next
+// turn, but this file exposes a simplified message shape. So: cache each real
+// assistant turn and swap it back in when that turn is replayed.
 const rawAssistants = [] // { key, raw }
 const toolNameById = new Map()
 const now = () => Date.now()

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "A coding agent built from scratch in a mob session, on top of Pi.",
+  "description": "A coding agent built from scratch, on top of Pi.",
   "scripts": {
     "start": "node agent.mjs",
     "check": "node model.mjs"
