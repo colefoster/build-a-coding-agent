@@ -95,6 +95,10 @@ export async function callModel(messages, tools = []) {
   const context = toSdkContext(messages, tools)
   const assistant = await _runtime.completeSimple(model, context, { reasoning: THINKING })
 
+  if (assistant.stopReason === 'error') {
+    throw new Error(`Model call failed: ${assistant.errorMessage || 'no reason given'}\nNot logged in? Run "npx pi" here, then type /login.`)
+  }
+
   const toolCalls = assistant.content
     .filter(c => c.type === 'toolCall')
     .map(c => ({ id: c.id, name: c.name, arguments: c.arguments }))

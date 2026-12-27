@@ -2,9 +2,12 @@
 
 Minimal harness. Right now: a chat loop with no tools.
 
+Needs Node 22.19+ and a ChatGPT Plus or Pro subscription.
+
 ```
 cd agent
 npm install
+npx pi          # first time only: type /login, pick ChatGPT Plus/Pro (Codex), then quit
 npm run check   # smoke-test the model connection
 npm start       # chat loop, /exit to quit
 ```
